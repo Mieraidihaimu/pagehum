@@ -111,6 +111,24 @@ final class ListeningQueue: ObservableObject {
         advance()
     }
 
+    func jump(to id: PersistentIdentifier) {
+        guard let targetIndex = upcoming.firstIndex(where: { $0.id == id }), let model else { return }
+        revision += 1
+        advanceTask?.cancel()
+        advanceTask = nil
+        pauseAfterAdvance = false
+        if isManaging(model.currentPlaylistItemID) {
+            model.saveProgressNow()
+            let index = model.currentSentenceIndex
+            model.stop()
+            if !model.sentences.isEmpty { model.seekToSentence(index) }
+        }
+        let entry = upcoming[targetIndex]
+        upcoming.removeFirst(targetIndex + 1)
+        current = entry
+        activate(entry)
+    }
+
     func retry() {
         guard let current else { return }
         activate(current)

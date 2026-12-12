@@ -15,6 +15,7 @@ struct HomeView: View {
     var usesTabNavigation = false
     var openReader: (() -> Void)? = nil
     var openLibrary: (() -> Void)? = nil
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var selectedTab: InputTab = .url
     @State private var urlString = ""
     @State private var pastedText = ""
@@ -22,83 +23,15 @@ struct HomeView: View {
     @State private var navigateToReader = false
     @FocusState private var isURLFieldFocused: Bool
     @FocusState private var isTextFieldFocused: Bool
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 20) {
-                #if os(macOS)
-                // Minimized Brand Header
-                HStack(spacing: 12) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [AppTheme.accentPrimarySubtle, AppTheme.accentPrimarySubtle],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                            .frame(width: 36, height: 36)
-                        Image(systemName: "waveform")
-                            .font(.system(size: 18, weight: .bold))
-                            .foregroundStyle(AppTheme.accentPrimary)
-                    }
+            VStack(spacing: 24) {
+                ImportHeader()
 
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Pagehum")
-                            .font(.system(size: 20, weight: .bold, design: .rounded))
-
-                        if viewModel.isModelLoaded {
-                            Text("Read anything aloud")
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.textSecondary)
-                        } else {
-                            HStack(spacing: 4) {
-                                ProgressView().controlSize(.mini)
-                                Text("Loading model…")
-                                    .font(.caption2)
-                                    .foregroundStyle(AppTheme.textSecondary)
-                            }
-                        }
-                    }
-
-                    Spacer()
-                }
-                .padding(.horizontal, 4)
-                .padding(.top, 4)
-                #endif
-
-                #if os(iOS)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("What would you like to listen to?")
-                        .font(.title2.weight(.semibold))
-                        .accessibilityAddTraits(.isHeader)
-                    Text("Add a link, a PDF, or your own text.")
-                        .font(.subheadline).foregroundStyle(AppTheme.textSecondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                #endif
-
-                // Input selector
                 VStack(spacing: 16) {
-                    #if os(iOS)
-                    if dynamicTypeSize.isAccessibilitySize {
-                        inputPicker.pickerStyle(.menu)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    } else {
-                        ThemeSegmentedPicker(title: "Input", options: InputTab.allCases, selection: $selectedTab) {
-                            Text($0.phoneTitle)
-                        }
+                    ImportPicker(selection: $selectedTab)
                         .disabled(viewModel.isLoading)
-                    }
-                    #else
-                    ThemeSegmentedPicker(title: "Input", options: InputTab.allCases, selection: $selectedTab) {
-                        Text($0.rawValue)
-                    }
-                    .disabled(viewModel.isLoading)
-                    #endif
-
                     Group {
                         switch selectedTab {
                         case .url: urlInputView
@@ -108,44 +41,24 @@ struct HomeView: View {
                     }
                     .disabled(viewModel.isLoading)
                 }
-                .padding(18)
-                .themeCard(cornerRadius: 18)
-
                 URLImportStatusView(viewModel: viewModel, openLibrary: openLibrary)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                #if os(iOS)
-                if let content = viewModel.content {
-                    Button(action: showReader) {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Label("Continue reading", systemImage: "book")
-                                .font(.caption.weight(.semibold)).foregroundStyle(AppTheme.accentPrimary)
-                            HStack {
-                                Text(content.title).font(.headline).lineLimit(2).foregroundStyle(AppTheme.textPrimary)
-                                Spacer(minLength: 8)
-                                Image(systemName: "chevron.right").foregroundStyle(AppTheme.textSecondary)
-                            }
-                            ProgressView(value: min(1, max(0, viewModel.progress)))
-                                .tint(AppTheme.accentPrimaryFill)
-                                .accessibilityLabel("Reading progress")
-                        }
-                        .padding(16)
-                        .themeCard(cornerRadius: 16)
-                    }
-                    .buttonStyle(.plain)
-                    .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                }
-                #endif
-
                 TechBlogQuickImportView(viewModel: viewModel, openReader: showReader, openLibrary: openLibrary)
+
+                #if os(iOS)
+                RecentArticles(viewModel: viewModel, openReader: showReader, openLibrary: openLibrary)
+                #endif
             }
+            .frame(maxWidth: 600)
             .padding(.horizontal, 20)
-            .padding(.vertical, 8)
+            .padding(.top, 20)
+            .padding(.bottom, 24)
+            .frame(maxWidth: .infinity)
         }
         .background(AppTheme.canvas)
-        .navigationTitle(usesTabNavigation ? "Add content" : "")
         #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(usesTabNavigation ? .hidden : .automatic, for: .navigationBar)
         .scrollDismissesKeyboard(.interactively)
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
@@ -258,40 +171,12 @@ struct HomeView: View {
 
     // MARK: - Inputs
 
-    private var inputPicker: some View {
-        Picker("Input", selection: $selectedTab) {
-            ForEach(InputTab.allCases, id: \.self) { tab in
-                #if os(iOS)
-                Text(tab.phoneTitle).tag(tab)
-                #else
-                Text(tab.rawValue).tag(tab)
-                #endif
-            }
-        }
-        .disabled(viewModel.isLoading)
-    }
-
     private var urlInputView: some View {
-        VStack(spacing: 14) {
-            #if os(iOS)
-            HStack {
-                Text("Article links").font(.subheadline.weight(.semibold))
-                Spacer()
-                PasteButton(payloadType: String.self) { values in
-                    urlString = values.joined(separator: "\n")
-                }
-                .labelStyle(.titleAndIcon)
-                .controlSize(.small)
-                .frame(minHeight: 44)
-            }
-            #endif
-            HStack(spacing: 10) {
-                Image(systemName: "link")
-                    .font(.system(size: 17))
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .frame(width: 20)
-                    .accessibilityHidden(true)
-                TextField("Paste article links", text: $urlString, axis: .vertical)
+        let count = URLImportParser.urls(in: urlString).count
+        return VStack(spacing: 12) {
+            HStack(alignment: .top, spacing: 6) {
+                let prompt: LocalizedStringKey = typeSize > .xLarge ? "Links" : "Paste article links"
+                TextField("Article links", text: $urlString, prompt: Text(prompt).foregroundColor(AppTheme.textSecondary), axis: .vertical)
                     .lineLimit(2...5)
                     .textContentType(.URL)
                     .autocorrectionDisabled()
@@ -300,6 +185,8 @@ struct HomeView: View {
                     .keyboardType(.URL)
                     #endif
                     .focused($isURLFieldFocused)
+                    .padding(.vertical, 10)
+                    .accessibilityLabel("Article links")
                 if !urlString.isEmpty {
                     Button {
                         urlString = ""
@@ -311,17 +198,28 @@ struct HomeView: View {
                     }
                     .accessibilityLabel("Clear links")
                 }
+                #if os(iOS)
+                if urlString.isEmpty {
+                    PasteButton(payloadType: String.self) { values in
+                        urlString = values.joined(separator: "\n")
+                    }
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: 44, minHeight: 44)
+                }
+                #endif
             }
-            .padding(14)
-            .background(AppTheme.elevated, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(isURLFieldFocused ? AppTheme.borderFocus : AppTheme.borderSubtle))
+            .padding(.leading, 16)
+            .padding(.trailing, 8)
+            .padding(.vertical, 8)
+            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(isURLFieldFocused ? AppTheme.borderFocus : AppTheme.borderSubtle, lineWidth: isURLFieldFocused ? 2 : 1))
 
-            URLInputHint(text: urlString, opensReader: openLibrary == nil)
-            actionButton(importLinksTitle(URLImportParser.urls(in: urlString).count, opensReader: openLibrary == nil), icon: "bookmark.fill") {
+            URLInputHint(text: urlString, count: count, opensReader: openLibrary == nil)
+            actionButton(importLinksTitle(count, opensReader: openLibrary == nil), icon: "bookmark.fill") {
                 importLinks(urlString, fromText: false)
             }
             .disabled(viewModel.isImportBusy)
-            .disabled(URLImportParser.urls(in: urlString).isEmpty)
+            .disabled(count == 0)
         }
     }
 
@@ -380,20 +278,21 @@ struct HomeView: View {
                 .overlay(alignment: .topLeading) {
                     if pastedText.isEmpty {
                         Text("Paste text or article links here…")
-                            .foregroundStyle(AppTheme.textMuted)
+                            .foregroundStyle(AppTheme.textSecondary)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 18)
                             .allowsHitTesting(false)
                     }
                 }
 
-            if !URLImportParser.urls(in: pastedText).isEmpty {
-                actionButton(importLinksTitle(URLImportParser.urls(in: pastedText).count, opensReader: openLibrary == nil), icon: "bookmark.fill") {
+            let count = URLImportParser.urls(in: pastedText).count
+            if count > 0 {
+                actionButton(importLinksTitle(count, opensReader: openLibrary == nil), icon: "bookmark.fill") {
                     importLinks(pastedText, fromText: true)
                 }
                 .disabled(viewModel.isImportBusy)
             }
-            if URLImportParser.urls(in: pastedText).isEmpty {
+            if count == 0 {
                 actionButton(textImportTitle, icon: "doc.text") { loadText() }
                     .disabled(pastedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             } else {
@@ -424,7 +323,6 @@ struct HomeView: View {
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 48)
-            .padding(.vertical, 4)
         }
         .buttonStyle(ThemeButtonStyle(cornerRadius: 14))
         .disabled(viewModel.isLoading)
@@ -489,12 +387,55 @@ struct HomeView: View {
 }
 
 #if os(iOS)
-private extension HomeView.InputTab {
-    var phoneTitle: LocalizedStringKey {
-        switch self {
-        case .url: "Link"
-        case .file: "PDF"
-        case .text: "Text"
+private struct RecentArticles: View {
+    @ObservedObject var viewModel: ReaderModel
+    var openReader: () -> Void
+    var openLibrary: (() -> Void)?
+
+    @Query({
+        var query = FetchDescriptor<PlaylistItem>(sortBy: [SortDescriptor(\.lastPlayed, order: .reverse)])
+        query.fetchLimit = 4
+        return query
+    }()) private var recent: [PlaylistItem]
+
+    var body: some View {
+        // The current title already has a dedicated control in the mini-player.
+        let items = recent.filter { $0.persistentModelID != viewModel.currentPlaylistItemID }.prefix(3)
+        if !items.isEmpty {
+            VStack(spacing: 4) {
+                HStack {
+                    Text("Recent").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    if let openLibrary {
+                        Button("See all", action: openLibrary)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(AppTheme.accentText)
+                            .frame(minHeight: 44)
+                            .accessibilityLabel("See all articles in Library")
+                    }
+                }
+                ForEach(items) { item in
+                    Button {
+                        if viewModel.openLibraryItem(item) { openReader() }
+                    } label: {
+                        PlaylistRowView(item: item, speed: viewModel.speed)
+                            .padding(.vertical, 4)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(viewModel.isLoading)
+                }
+            }
+        } else if recent.isEmpty {
+            Label {
+                Text("In Safari, tap Share and choose Pagehum to save an article for later.")
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "square.and.arrow.up")
+            }
+            .font(.subheadline)
+            .foregroundStyle(AppTheme.textSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

@@ -29,15 +29,17 @@ struct DesktopButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         let active = isEnabled && (configuration.isPressed || isHovering)
+        let primaryFill = isEnabled ? (active ? AppTheme.ctaHover : AppTheme.cta) : AppTheme.elevated
+        let primaryText = isEnabled ? AppTheme.onAccent : AppTheme.textSecondary
         return configuration.label
             .font(.system(size: 13, weight: .medium))
             .padding(.horizontal, 14)
             .frame(minHeight: 36)
-            .foregroundStyle(primary ? AppTheme.onAccent : active ? AppTheme.accentPrimaryHover : DesktopStyle.accent)
-            .background(primary ? (active ? AppTheme.ctaHover : AppTheme.cta) : AppTheme.accentPrimarySubtle, in: RoundedRectangle(cornerRadius: 8))
+            .foregroundStyle(primary ? primaryText : active ? AppTheme.accentPrimaryHover : DesktopStyle.accent)
+            .background(primary ? primaryFill : AppTheme.accentPrimarySubtle, in: RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(primary ? .clear : AppTheme.borderAccent))
             .shadow(color: primary && isEnabled && isHovering ? AppTheme.ctaGlow : .clear, radius: 16)
-            .opacity(isEnabled ? 1 : 0.45)
+            .opacity(isEnabled || primary ? 1 : 0.45)
             .onHover { isHovering = $0 }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: active)
     }

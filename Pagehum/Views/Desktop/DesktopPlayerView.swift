@@ -44,7 +44,8 @@ struct DesktopPlayerView: View {
         if viewModel.isPreparing { return "Preparing audio…" }
         if viewModel.playbackFailureCount > 0 { return "\(viewModel.playbackFailureCount) sentences skipped" }
         if progress >= 1 { return "Finished" }
-        return viewModel.isPlaying ? "Playing" : "Paused"
+        if viewModel.isPlaying { return "Playing" }
+        return viewModel.isPaused ? "Paused" : "Ready to listen"
     }
 
     var body: some View {
@@ -139,8 +140,8 @@ struct DesktopPlayerView: View {
     private var centerTransport: some View {
         HStack(spacing: 8) {
             PlayerDockIconButton(
-                systemImage: "gobackward.20",
-                symbolSize: 16,
+                systemImage: "gobackward",
+                symbolSize: 20,
                 helpText: "Back 20 seconds",
                 tint: AppTheme.accentPrimary
             ) {
@@ -164,8 +165,8 @@ struct DesktopPlayerView: View {
             .disabled(!viewModel.canPlayCurrentContent || viewModel.isLoading)
 
             PlayerDockIconButton(
-                systemImage: "goforward.20",
-                symbolSize: 16,
+                systemImage: "goforward",
+                symbolSize: 20,
                 helpText: "Forward 20 seconds",
                 tint: AppTheme.accentPrimary
             ) {
@@ -372,13 +373,19 @@ private struct PlayerDockIconButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: symbolSize, weight: .medium))
-                .foregroundStyle(tint)
-                .frame(width: 28, height: 28)
-                .background(isEnabled && isHovering ? AppTheme.elevated : .clear,
-                            in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                .contentShape(Rectangle())
+            Group {
+                if systemImage == "gobackward" || systemImage == "goforward" {
+                    SkipSymbol(forward: systemImage == "goforward", size: symbolSize)
+                } else {
+                    Image(systemName: systemImage)
+                        .font(.system(size: symbolSize, weight: .medium))
+                }
+            }
+            .foregroundStyle(tint)
+            .frame(width: 28, height: 28)
+            .background(isEnabled && isHovering ? AppTheme.elevated : .clear,
+                        in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .opacity(isEnabled ? 1 : 0.4)

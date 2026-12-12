@@ -200,6 +200,25 @@ struct ListeningQueueTests {
         item.progressPercent = 1
         #expect(ListeningQueue.remainingCharacters(in: item) == item.libraryCharacterCount)
     }
+
+    @Test
+    func jumpSkipsInterveningUpcomingArticlesAndPreservesRemainingQueue() async throws {
+        let fixture = try QueueFixture()
+        defer { fixture.cleanup() }
+        let first = try fixture.add("First")
+        let second = try fixture.add("Second")
+        let third = try fixture.add("Third")
+        let fourth = try fixture.add("Fourth")
+
+        fixture.queue.enqueue([first, second, third, fourth])
+        try await fixture.wait { fixture.model.isPlaying }
+        #expect(fixture.queue.current?.id == first.persistentModelID)
+
+        fixture.queue.jump(to: third.persistentModelID)
+        try await fixture.wait { fixture.model.currentPlaylistItemID == third.persistentModelID && fixture.model.isPlaying }
+        #expect(fixture.queue.current?.id == third.persistentModelID)
+        #expect(fixture.queue.upcoming.map(\.id) == [fourth.persistentModelID])
+    }
 }
 
 @MainActor

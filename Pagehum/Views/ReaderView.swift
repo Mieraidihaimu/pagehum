@@ -26,19 +26,21 @@ struct ReaderView: View {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 0) {
                             if desktopLayout || showsArticleHeading {
-                                VStack(alignment: .leading, spacing: 16) {
+                                VStack(alignment: .leading, spacing: 10) {
                                     if let site = viewModel.content?.siteName ?? viewModel.content?.source.webURL?.host() {
                                         Text(site.uppercased()).font(.caption).tracking(1.6).foregroundStyle(AppTheme.textSecondary)
                                     }
                                     Text(viewModel.content?.title ?? "Reader")
-                                        .font(desktopLayout ? .system(size: 36, weight: .medium) : .title.weight(.semibold))
+                                        .font(desktopLayout ? .system(size: 36, weight: .bold, design: .serif) : .system(.title, design: .serif, weight: .bold))
+                                        .accessibilityAddTraits(.isHeader)
                                         .tracking(desktopLayout ? -0.8 : 0)
                                 }
-                                .padding(.bottom, 20)
+                                .padding(.horizontal, 8)
+                                .padding(.bottom, 16)
                             }
                             if let byline = viewModel.content?.byline, !byline.isEmpty {
                                 HStack(spacing: 4) {
-                                    if let site = viewModel.content?.siteName, !site.isEmpty {
+                                    if !desktopLayout && !showsArticleHeading, let site = viewModel.content?.siteName, !site.isEmpty {
                                         Text(byline)
                                             .font(.subheadline.weight(.medium))
                                         Text("·")
@@ -50,6 +52,7 @@ struct ReaderView: View {
                                     }
                                 }
                                 .foregroundStyle(AppTheme.textSecondary)
+                                .padding(.horizontal, 8)
                                 .padding(.bottom, 12)
                             }
                             ForEach(Array(viewModel.sentences.enumerated()), id: \.offset) { index, sentence in
@@ -92,7 +95,7 @@ struct ReaderView: View {
                             }
                         }
                         .frame(maxWidth: readingColumnMaxWidth, alignment: .leading)
-                        .padding(.horizontal, 24)
+                        .padding(.horizontal, showsArticleHeading ? 14 : 24)
                         .padding(.top, desktopLayout ? 40 : 20)
                         .padding(.bottom, showsPlaybackControls ? 76 : 36)
                         .frame(maxWidth: .infinity)
@@ -124,7 +127,7 @@ struct ReaderView: View {
                 }
             }
         }
-        .navigationTitle(viewModel.content?.title ?? "Reader")
+        .navigationTitle(showsArticleHeading ? "Listen" : viewModel.content?.title ?? "Reader")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(AppTheme.canvas, for: .navigationBar)

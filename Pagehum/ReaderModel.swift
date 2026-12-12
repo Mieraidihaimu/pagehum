@@ -1333,6 +1333,7 @@ final class ReaderModel: ObservableObject {
         saveListeningTime()
         stopListeningSaveTimer()
         saveProgressNow()
+        updateNowPlayingInfo()
     }
 
     func stop() {
@@ -1761,6 +1762,7 @@ final class ReaderModel: ObservableObject {
         saveListeningTime()
         stopListeningSaveTimer()
         saveProgressNow()
+        updateNowPlayingInfo()
         listeningQueue.articleFinished()
     }
 

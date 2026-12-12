@@ -34,14 +34,13 @@ struct PhonePlaybackControls: View {
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 2)
-        .themeCard(cornerRadius: 14, floating: true)
         .buttonStyle(.plain)
     }
 
     private var transportButtons: some View {
         HStack(spacing: 0) {
             Button { viewModel.skipBackward() } label: {
-                skipSymbol("gobackward")
+                SkipSymbol(forward: false)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
@@ -51,26 +50,14 @@ struct PhonePlaybackControls: View {
             playButton
 
             Button { viewModel.skipForward() } label: {
-                skipSymbol("goforward")
+                SkipSymbol(forward: true)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
             .accessibilityLabel("Forward 20 seconds")
             .disabled(viewModel.sentences.isEmpty || viewModel.isLoading)
         }
-        .foregroundStyle(AppTheme.accentPrimary)
-    }
-
-    private func skipSymbol(_ name: String) -> some View {
-        // SF Symbols has no 20-second variant of these arrows.
-        Image(systemName: name)
-            .font(.system(size: 22))
-            .overlay {
-                Text(20, format: .number)
-                    .font(.system(size: 8, weight: .semibold, design: .rounded))
-                    .offset(y: 2)
-            }
-            .accessibilityHidden(true)
+        .foregroundStyle(AppTheme.accentText)
     }
 
     private var speedMenu: some View {
@@ -79,7 +66,7 @@ struct PhonePlaybackControls: View {
         } label: {
             Text(PlaybackSpeed.label(viewModel.speed))
                 .font(.caption.monospacedDigit().weight(.semibold))
-                .foregroundStyle(AppTheme.accentPrimary)
+                .foregroundStyle(AppTheme.accentText)
                 .fixedSize()
                 .padding(.horizontal, 8)
                 .padding(.vertical, 5)

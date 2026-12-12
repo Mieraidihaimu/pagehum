@@ -7,6 +7,14 @@ enum PlaybackSpeed {
     static func label(_ speed: Float) -> String {
         "\(speed.formatted())×"
     }
+
+    /// Returns the next preset speed strictly greater than `current`, wrapping to the first preset.
+    static func nextPreset(after current: Float) -> Float {
+        if let next = playerPresets.first(where: { $0 > current + 0.001 }) {
+            return next
+        }
+        return playerPresets.first ?? 1.0
+    }
 }
 
 struct PlayerSpeedOptions: View {

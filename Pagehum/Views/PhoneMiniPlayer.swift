@@ -53,7 +53,7 @@ struct PhoneMiniPlayer: View {
                         .contentShape(Rectangle())
                     }
                     .accessibilityLabel("Open Listen: \(title)")
-                    .accessibilityValue(Text(status))
+                    .accessibilityValue(Text("\(Text(status)), \(Int(fraction * 100))% complete"))
 
                     Button { viewModel.togglePlayback() } label: {
                         Group {
@@ -68,7 +68,7 @@ struct PhoneMiniPlayer: View {
                             }
                         }
                     }
-                    .buttonStyle(ThemePlayButtonStyle(diameter: 34))
+                    .buttonStyle(ThemePlayButtonStyle(diameter: 44))
                     .disabled(!viewModel.canPlayCurrentContent || viewModel.isLoading)
                     .accessibilityLabel(viewModel.isPreparing ? "Cancel preparation" : viewModel.isPlaying ? "Pause" : "Play")
 
@@ -86,7 +86,7 @@ struct PhoneMiniPlayer: View {
             .buttonStyle(.plain)
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .themeCard(cornerRadius: 16, floating: true)
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .sheet(isPresented: $showsQueue) {
                 ListeningQueueSheet(viewModel: viewModel, queue: queue)
@@ -94,9 +94,12 @@ struct PhoneMiniPlayer: View {
         }
     }
 
+    private var fraction: Double {
+        viewModel.progress.isFinite ? min(1, max(0, viewModel.progress)) : 0
+    }
+
     private var progressHairline: some View {
-        let fraction = viewModel.progress.isFinite ? min(1, max(0, viewModel.progress)) : 0
-        return GeometryReader { geometry in
+        GeometryReader { geometry in
             ZStack(alignment: .leading) {
                 Rectangle()
                     .fill(AppTheme.accentPrimarySubtle)
@@ -121,7 +124,9 @@ struct PhoneQueueButton: View {
             HStack(spacing: 4) {
                 Image(systemName: needsAttention ? "exclamationmark.circle" : "list.bullet")
                     .font(.system(size: 20))
-                Text(count.formatted()).font(.caption.weight(.semibold).monospacedDigit())
+                if count > 0 {
+                    Text(count.formatted()).font(.caption.weight(.semibold).monospacedDigit())
+                }
             }
             .foregroundStyle(needsAttention ? AppTheme.destructiveText : AppTheme.accentPrimary)
             .frame(minWidth: 44, minHeight: 44)

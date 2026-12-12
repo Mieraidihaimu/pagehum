@@ -19,13 +19,13 @@ struct DesktopInputView: View {
 
     var body: some View {
         DesktopPage {
-            DesktopHeading(title: "Make time for a good read.", subtitle: "Add an article, then listen at your own pace.")
-            VStack(alignment: .leading, spacing: 20) {
-                ThemeSegmentedPicker(title: "Input type", options: HomeView.InputTab.allCases, selection: $input) {
-                    Text($0.rawValue)
-                }
-                .frame(width: 240)
-                .disabled(viewModel.isLoading)
+            ImportHeader()
+                .padding(.bottom, 24)
+
+            VStack(alignment: .leading, spacing: 18) {
+                ImportPicker(selection: $input)
+                    .frame(maxWidth: 348)
+                    .disabled(viewModel.isLoading)
                 inputForm
                     .disabled(viewModel.isLoading)
                 if viewModel.isLoading && viewModel.importProgress == nil {
@@ -35,11 +35,11 @@ struct DesktopInputView: View {
                     }.font(.callout).foregroundStyle(DesktopStyle.secondary)
                 }
             }
-            .padding(24)
-            .themeCard(cornerRadius: 12)
-
-            TechBlogQuickImportView(viewModel: viewModel, openReader: openReader)
-                .padding(.top, 20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 24)
+            .padding(.bottom, 24)
+            .padding(.top, 8)
+            .themeCard(cornerRadius: 20)
 
             VStack(alignment: .leading, spacing: 12) {
                 URLImportStatusView(viewModel: viewModel)
@@ -51,22 +51,18 @@ struct DesktopInputView: View {
             }
             .padding(.top, 16)
 
-            HStack {
-                Text("Continue listening").font(.system(size: 16, weight: .medium))
-                Spacer()
-                Button(action: openLibrary) { Label("View library", systemImage: "arrow.right").labelStyle(.titleAndIcon) }
-                    .buttonStyle(.borderless)
-            }
-            .padding(.top, 32).padding(.bottom, 12)
+            TechBlogQuickImportView(viewModel: viewModel, openReader: openReader)
+                .padding(.top, 8)
+
             if let continueItem {
-                DesktopArticleRow(item: continueItem, action: { openItem(continueItem) })
-            } else {
-                VStack(spacing: 8) {
-                    Text("Your next good read starts here.").font(.headline)
-                    Text("Articles you start will appear here, ready to resume.")
-                        .foregroundStyle(DesktopStyle.secondary)
+                HStack {
+                    Text("Continue listening").font(.title2.bold())
+                    Spacer()
+                    Button(action: openLibrary) { Label("View library", systemImage: "arrow.right") }
+                        .buttonStyle(.borderless)
                 }
-                .frame(maxWidth: .infinity).padding(.vertical, 32)
+                .padding(.top, 28).padding(.bottom, 12)
+                DesktopArticleRow(item: continueItem, action: { openItem(continueItem) })
             }
         }
         .fileImporter(isPresented: $showFilePicker, allowedContentTypes: [.pdf]) { result in
@@ -89,29 +85,36 @@ struct DesktopInputView: View {
     @ViewBuilder private var inputForm: some View {
         switch input {
         case .url:
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Article links").font(.callout.weight(.medium))
-                HStack(alignment: .top, spacing: 8) {
-                    TextField("Paste article links", text: $url, axis: .vertical)
-                        .lineLimit(3...6)
-                        .textFieldStyle(.plain)
-                        .focused($urlFocused)
-                        .accessibilityLabel("Article URLs")
-                    if !url.isEmpty {
-                        clearInputButton(helpText: "Clear links") { url = "" }
+            let count = URLImportParser.urls(in: url).count
+            HStack(alignment: .top, spacing: 8) {
+                TextField("Article links", text: $url, prompt: Text("Paste one or more links").foregroundColor(AppTheme.textSecondary), axis: .vertical)
+                    .font(.system(size: 15))
+                    .lineLimit(3...6)
+                    .textFieldStyle(.plain)
+                    .focused($urlFocused)
+                    .accessibilityLabel("Article URLs")
+                if url.isEmpty {
+                    PasteButton(payloadType: String.self) { values in
+                        url = values.joined(separator: "\n")
                     }
+                    .controlSize(.regular)
+                } else {
+                    clearInputButton(helpText: "Clear links") { url = "" }
                 }
-                .padding(12)
-                .background(AppTheme.elevated, in: RoundedRectangle(cornerRadius: 8))
-                .overlay(inputBorder(focused: urlFocused))
-                URLInputHint(text: url)
             }
-            HStack(spacing: 8) {
+            .padding(16)
+            .background(AppTheme.canvas, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(inputBorder(focused: urlFocused))
+            HStack {
+                URLInputHint(text: url, count: count)
+                Spacer(minLength: 8)
                 Button { importLinks(url, fromText: false) } label: {
-                    Label(importLinksTitle(URLImportParser.urls(in: url).count), systemImage: "bookmark")
+                    Label(importLinksTitle(count), systemImage: "bookmark.fill")
                 }
                 .buttonStyle(DesktopButtonStyle(primary: true))
-                .disabled(URLImportParser.urls(in: url).isEmpty || viewModel.isImportBusy)
+                .keyboardShortcut(.return, modifiers: .command)
+                .help("Import links (⌘Return)")
+                .disabled(count == 0 || viewModel.isImportBusy)
             }
         case .file:
             VStack(alignment: .leading, spacing: 16) {
@@ -122,7 +125,7 @@ struct DesktopInputView: View {
             }
         case .text:
             VStack(alignment: .leading, spacing: 8) {
-                Text("Paste text or article links").font(.callout).foregroundStyle(DesktopStyle.secondary)
+                let count = URLImportParser.urls(in: text).count
                 ZStack(alignment: .topLeading) {
                     TextEditor(text: $text)
                         .font(.body)
@@ -132,16 +135,16 @@ struct DesktopInputView: View {
                         .accessibilityLabel("Text to read aloud")
 
                     if text.isEmpty {
-                        Text("Paste or type text to listen…")
+                        Text("Paste text or article links here…")
                             .font(.body)
-                            .foregroundStyle(AppTheme.textMuted)
+                            .foregroundStyle(AppTheme.textSecondary)
                             .padding(.horizontal, 5)
                             .allowsHitTesting(false)
                     }
                 }
                 .padding(10)
                 .frame(height: 144)
-                .background(AppTheme.elevated, in: RoundedRectangle(cornerRadius: 8))
+                .background(AppTheme.canvas, in: RoundedRectangle(cornerRadius: 10))
                 .overlay(alignment: .topTrailing) {
                     if !text.isEmpty {
                         clearInputButton(helpText: "Clear text") { text = "" }
@@ -149,15 +152,15 @@ struct DesktopInputView: View {
                     }
                 }
                 .overlay(inputBorder(focused: textFocused))
-                if !URLImportParser.urls(in: text).isEmpty {
+                if count > 0 {
                     Button { importLinks(text, fromText: true) } label: {
-                        Label(importLinksTitle(URLImportParser.urls(in: text).count), systemImage: "bookmark")
+                        Label(importLinksTitle(count), systemImage: "bookmark")
                     }
                     .buttonStyle(DesktopButtonStyle(primary: true))
                     .disabled(viewModel.isImportBusy)
                 }
                 Button(action: load) { Label("Read pasted text", systemImage: "doc.text") }
-                    .buttonStyle(DesktopButtonStyle(primary: URLImportParser.urls(in: text).isEmpty))
+                    .buttonStyle(DesktopButtonStyle(primary: count == 0))
                     .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || viewModel.isLoading)
                     .padding(.top, 8)
             }
@@ -165,7 +168,7 @@ struct DesktopInputView: View {
     }
 
     private func inputBorder(focused: Bool) -> some View {
-        RoundedRectangle(cornerRadius: 8)
+        RoundedRectangle(cornerRadius: 10)
             .strokeBorder(focused ? AppTheme.borderFocus : DesktopStyle.border, lineWidth: focused ? 1.5 : 1)
     }
 

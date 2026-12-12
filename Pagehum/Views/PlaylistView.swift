@@ -54,12 +54,17 @@ struct PlaylistView: View {
             ? "Add \(queueableItems.count) to queue" : "Play ^[\(queueableItems.count) article](inflect: true)"
 
         VStack(spacing: 0) {
-            LibrarySearchControls(query: $searchText, favoritesOnly: $favoritesOnly)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+            if !allItems.isEmpty {
+                LibrarySearchControls(query: $searchText, favoritesOnly: $favoritesOnly)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+            }
             if allItems.isEmpty {
                 ContentUnavailableView {
-                    Label("No articles yet", systemImage: "book.closed")
+                    VStack {
+                        ListeningBook().frame(width: 160)
+                        Text("No articles yet")
+                    }
                 } description: {
                     Text("Save a link or open a document to start your library.")
                 } actions: {
@@ -98,25 +103,34 @@ struct PlaylistView: View {
                     }
 
                     if !completedItems.isEmpty {
-                        librarySection("Completed", systemImage: "checkmark.circle", count: completedItems.count,
-                                       isExpanded: $completedExpanded) {
-                            if selecting {
+                        if selecting {
+                            librarySection("Completed", systemImage: "checkmark.circle", count: completedItems.count,
+                                           isExpanded: $completedExpanded) {
                                 ForEach(completedItems) { item in
                                     libraryRow(item)
                                         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                                 }
-                            } else {
-                                NavigationLink {
-                                    CompletedArticlesView(viewModel: viewModel, initialSearchText: searchText, openReader: openReader)
-                                } label: {
-                                    CompletedSummaryRow(
-                                        completedCount: completedItems.count,
-                                        totalCompletedCount: allItems.filter { $0.status == PlaylistItem.Status.completed.rawValue || $0.progressPercent >= 1 }.count,
-                                        isFiltered: !searchText.isEmpty || favoritesOnly
-                                    )
-                                }
-                                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                             }
+                        } else {
+                            Section {
+                                NavigationLink {
+                                    CompletedArticlesView(viewModel: viewModel, initialSearchText: searchText,
+                                                          favoritesOnly: favoritesOnly, openReader: openReader)
+                                } label: {
+                                    HStack {
+                                        Label("Completed", systemImage: "checkmark.circle")
+                                            .foregroundStyle(AppTheme.textPrimary)
+                                            .font(.headline)
+                                        Text(completedItems.count, format: .number)
+                                            .font(.subheadline.monospacedDigit())
+                                            .foregroundStyle(AppTheme.textSecondary)
+                                        Spacer()
+                                    }
+                                }
+                                .frame(minHeight: 44)
+                                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                            }
+                            .listRowBackground(AppTheme.surface)
                         }
                     }
 
@@ -135,6 +149,7 @@ struct PlaylistView: View {
                 .background(AppTheme.canvas)
                 #if os(iOS)
                 .listStyle(.insetGrouped)
+                .listSectionSpacing(14)
                 .scrollDismissesKeyboard(.interactively)
                 #else
                 .listStyle(.plain)
@@ -263,8 +278,12 @@ struct PlaylistView: View {
             } label: {
                 HStack {
                     Label(title, systemImage: systemImage)
+                        .font(.headline)
+                        .foregroundStyle(AppTheme.textPrimary)
+                    Text(count, format: .number)
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(AppTheme.textSecondary)
                     Spacer()
-                    Text(count, format: .number).monospacedDigit()
                     Image(systemName: "chevron.down")
                         .font(.caption.weight(.semibold))
                         .rotationEffect(.degrees(isExpanded.wrappedValue ? 0 : -90))
@@ -423,54 +442,6 @@ struct PlaylistView: View {
     }
 }
 
-// MARK: - Completed Summary Row
-
-struct CompletedSummaryRow: View {
-    let completedCount: Int
-    let totalCompletedCount: Int
-    var isFiltered: Bool = false
-
-    var body: some View {
-        HStack(spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(AppTheme.accentPrimarySubtle)
-                    .frame(width: 32, height: 32)
-                Image(systemName: "checkmark")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(AppTheme.success)
-            }
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Completed Articles")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppTheme.textPrimary)
-
-                if isFiltered && completedCount != totalCompletedCount {
-                    Text("\(completedCount) matching (\(totalCompletedCount) total)")
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
-                } else {
-                    Text(completedCount == 1 ? "1 article finished" : "\(completedCount) articles finished")
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-            }
-
-            Spacer()
-
-            Text("\(completedCount)")
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(AppTheme.accentPrimary)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 2)
-                .background(AppTheme.accentPrimarySubtle, in: Capsule())
-        }
-        .padding(.vertical, 2)
-        .contentShape(Rectangle())
-    }
-}
-
 // MARK: - Completed Articles View
 
 struct CompletedArticlesView: View {
@@ -483,10 +454,11 @@ struct CompletedArticlesView: View {
     @State private var confirmingClearAll = false
     private let openReader: (() -> Void)?
 
-    init(viewModel: ReaderModel, initialSearchText: String = "", openReader: (() -> Void)? = nil) {
+    init(viewModel: ReaderModel, initialSearchText: String = "", favoritesOnly: Bool = false, openReader: (() -> Void)? = nil) {
         self.viewModel = viewModel
         self.openReader = openReader
         _searchText = State(initialValue: initialSearchText)
+        _favoritesOnly = State(initialValue: favoritesOnly)
     }
 
     var completedItems: [PlaylistItem] {
@@ -527,6 +499,7 @@ struct CompletedArticlesView: View {
                 .background(AppTheme.canvas)
                 #if os(iOS)
                 .listStyle(.insetGrouped)
+                .listSectionSpacing(14)
                 .scrollDismissesKeyboard(.interactively)
                 #else
                 .listStyle(.plain)
@@ -686,75 +659,72 @@ struct PlaylistRowView: View {
 
     #if os(iOS)
     private var phoneRow: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(spacing: 12) {
             if !dynamicTypeSize.isAccessibilitySize {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(AppTheme.accentPrimarySubtle)
-                        .frame(width: 36, height: 36)
-                    Image(systemName: badgeIcon)
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(badgeColor)
+                    Circle().fill(AppTheme.accentPrimarySubtle)
+                    if item.libraryProgress > 0 {
+                        Circle()
+                            .trim(from: 0, to: item.libraryProgress)
+                            .stroke(AppTheme.accentPrimary, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                    }
+                    Image(systemName: isPlaying ? "waveform" : badgeIcon)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(AppTheme.accentText)
                 }
+                .frame(width: 40, height: 40)
                 .accessibilityHidden(true)
             }
 
-            VStack(alignment: .leading, spacing: 7) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text(item.title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(AppTheme.textPrimary)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
                     .fixedSize(horizontal: false, vertical: true)
 
-                HStack(spacing: 6) {
-                    Text(item.librarySource)
-                        .lineLimit(1)
-                    if isPlaying {
-                        Image(systemName: "waveform")
-                            .foregroundStyle(AppTheme.accentPrimary)
-                            .accessibilityLabel("Playing")
-                    }
-                }
-                .font(.caption)
-                .foregroundStyle(AppTheme.textSecondary)
-
                 if dynamicTypeSize.isAccessibilitySize {
-                    VStack(alignment: .leading, spacing: 5) {
-                        LibraryDurationLabel(item: item, speed: speed)
-                        listeningStatus
-                    }
+                    Text(item.librarySource)
+                    LibraryDurationLabel(item: item, speed: speed)
+                    listeningStatus
                 } else {
-                    HStack(spacing: 8) {
+                    HStack(spacing: 5) {
+                        Text(item.librarySource).lineLimit(1)
+                        Text("·").accessibilityHidden(true)
                         LibraryDurationLabel(item: item, speed: speed)
                         listeningStatus
                     }
                 }
-
-                if isInQueue {
+                if isPlaying {
+                    Text("Playing").foregroundStyle(AppTheme.accentText)
+                } else if isInQueue {
                     Label("In queue", systemImage: "text.badge.plus")
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
                 }
             }
+            .font(.caption)
+            .foregroundStyle(AppTheme.textSecondary)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.vertical, 6)
     }
 
     @ViewBuilder private var listeningStatus: some View {
-        if item.progressPercent >= 1 || item.status == PlaylistItem.Status.completed.rawValue {
-            HStack(spacing: 4) {
-                Image(systemName: "checkmark.circle.fill")
+        if item.libraryProgress >= 1 {
+            if dynamicTypeSize.isAccessibilitySize {
                 Text("Completed")
+            } else {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(AppTheme.accentText)
+                    .accessibilityLabel("Completed")
             }
-            .foregroundStyle(AppTheme.success)
-            .font(.caption)
-            .fixedSize()
-        } else if item.progressPercent > 0 {
-            Text("\(Int(item.progressPercent * 100))% complete")
-                .foregroundStyle(AppTheme.accentPrimary)
-                .font(.caption.monospacedDigit())
+        } else if item.libraryProgress > 0 {
+            let percent = Int(item.libraryProgress * 100)
+            Text("\(percent)%")
+                .font(.caption.weight(.semibold).monospacedDigit())
+                .foregroundStyle(AppTheme.accentText)
                 .fixedSize()
+                .accessibilityLabel("\(percent)% complete")
         }
     }
     #endif

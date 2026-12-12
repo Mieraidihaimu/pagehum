@@ -36,7 +36,10 @@ struct DesktopRootView: View {
     }
 
     private var continueItem: PlaylistItem? {
-        items.first { $0.status == PlaylistItem.Status.inProgress.rawValue && $0.progressPercent < 1 }
+        items.first {
+            $0.persistentModelID != viewModel.currentPlaylistItemID &&
+            $0.status == PlaylistItem.Status.inProgress.rawValue && $0.libraryProgress < 1
+        }
     }
 
     private var inProgressCount: Int {
@@ -140,7 +143,7 @@ struct DesktopRootView: View {
                     .foregroundStyle(DesktopStyle.accent)
                     .frame(width: 32, height: 32)
                     .background(AppTheme.accentPrimarySubtle, in: RoundedRectangle(cornerRadius: 10))
-                Text("Pagehum").font(.system(size: 19, weight: .medium))
+                Text("Pagehum").font(.system(size: 21, weight: .bold, design: .serif))
             }
             .padding(.horizontal, 8)
             .padding(.top, 16)
@@ -205,11 +208,9 @@ struct DesktopRootView: View {
                 }
             }
             .padding(.horizontal, 12).frame(height: 38)
-            .foregroundStyle(isSelected ? DesktopStyle.accent : DesktopStyle.secondary)
+            .foregroundStyle(isSelected ? AppTheme.accentText : DesktopStyle.secondary)
             .background(isSelected ? AppTheme.accentPrimarySubtle : .clear, in: RoundedRectangle(cornerRadius: 8))
-            .overlay(alignment: .leading) {
-                if isSelected { Capsule().fill(DesktopStyle.accent).frame(width: 3, height: 18) }
-            }
+            .fontWeight(isSelected ? .semibold : .regular)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

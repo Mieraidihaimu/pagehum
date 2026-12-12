@@ -1,6 +1,23 @@
 // Modified for Pagehum: unified application and command-line naming.
 import SwiftUI
 
+/// There are no built-in 20-second variants of the skip symbols.
+struct SkipSymbol: View {
+    let forward: Bool
+    var size: CGFloat = 22
+
+    var body: some View {
+        Image(systemName: forward ? "goforward" : "gobackward")
+            .font(.system(size: size))
+            .overlay {
+                Text(20, format: .number)
+                    .font(.system(size: size * 0.38, weight: .bold, design: .rounded))
+                    .offset(y: size * 0.09)
+            }
+            .accessibilityHidden(true)
+    }
+}
+
 struct PlaybackControlsView: View {
 
     @ObservedObject var viewModel: ReaderModel
@@ -46,8 +63,7 @@ struct PlaybackControlsView: View {
                 Button {
                     viewModel.skipBackward()
                 } label: {
-                    Image(systemName: "gobackward.20")
-                        .font(.system(size: 18, weight: .regular))
+                    SkipSymbol(forward: false, size: 18)
                         .foregroundStyle(AppTheme.textPrimary)
                         .frame(width: 36, height: 36)
                         .contentShape(Circle())
@@ -82,8 +98,7 @@ struct PlaybackControlsView: View {
                 Button {
                     viewModel.skipForward()
                 } label: {
-                    Image(systemName: "goforward.20")
-                        .font(.system(size: 18, weight: .regular))
+                    SkipSymbol(forward: true, size: 18)
                         .foregroundStyle(AppTheme.textPrimary)
                         .frame(width: 36, height: 36)
                         .contentShape(Circle())

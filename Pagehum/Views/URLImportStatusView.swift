@@ -12,33 +12,27 @@ func importLinksTitle(_ count: Int, opensReader: Bool = true) -> LocalizedString
 
 struct URLInputHint: View {
     let text: String
+    let count: Int
     var opensReader = true
 
     var body: some View {
-        let count = URLImportParser.urls(in: text).count
         let hasText = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        HStack(alignment: .top, spacing: 6) {
-            Image(systemName: count > 0 ? "checkmark.circle" : "link")
-                .accessibilityHidden(true)
-            Group {
-                if !hasText {
-                    Text("Add one link to start reading, or several to build your library.")
-                } else if count == 0 {
-                    Text("No web links found. Try a link like example.com/article.")
+        if hasText {
+            HStack(alignment: .top, spacing: 6) {
+                Image(systemName: count > 0 ? "checkmark.circle" : "exclamationmark.circle")
+                    .accessibilityHidden(true)
+                if count == 0 {
+                    Text("Enter a web link like example.com/article.")
                 } else if count == 1 {
-                    if opensReader {
-                        Text("1 article ready. Opens for reading after import.")
-                    } else {
-                        Text("1 article ready. Saves to your library after import.")
-                    }
+                    Text(opensReader ? "Ready to open in the reader" : "Ready to save to your library")
                 } else {
-                    Text("^[\(count) unique link](inflect: true) ready to save to your library.")
+                    Text("^[\(count) unique link](inflect: true) ready to save to your library")
                 }
             }
+            .font(.caption)
+            .foregroundStyle(count == 0 ? AppTheme.destructiveText : AppTheme.textSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .font(.caption)
-        .foregroundStyle(count == 0 && hasText ? AppTheme.destructiveText : AppTheme.textSecondary)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

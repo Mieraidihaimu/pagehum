@@ -154,73 +154,30 @@ struct TechBlogQuickImportView: View {
             Button {
                 showBrowser = true
             } label: {
-                #if os(iOS)
-                HStack(spacing: 12) {
-                    Image(systemName: "newspaper.fill")
-                        .font(.title2)
-                        .foregroundStyle(AppTheme.accentPrimary)
-                        .frame(width: 44, height: 44)
-                        .background(AppTheme.accentPrimarySubtle, in: RoundedRectangle(cornerRadius: 12))
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("Tech blogs").font(.headline).foregroundStyle(AppTheme.textPrimary)
-                        Text("Preview stories and choose what to import")
-                            .font(.caption).foregroundStyle(AppTheme.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(viewModel.techBlogSettings.source.title)
-                            .font(.caption.weight(.medium)).foregroundStyle(AppTheme.accentText)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.right")
-                        .font(.subheadline.weight(.semibold)).foregroundStyle(AppTheme.textSecondary)
-                        .accessibilityHidden(true)
-                }
-                .padding(16)
-                .themeCard(cornerRadius: 16)
-                #else
                 HStack(spacing: 14) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(AppTheme.accentPrimarySubtle)
-                            .frame(width: 44, height: 44)
-                        Image(systemName: "newspaper.fill")
-                            .font(.system(size: 20))
-                            .foregroundStyle(AppTheme.accentPrimary)
-                    }
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 6) {
-                            Text("Tech blogs")
-                                .font(.headline)
-                                .foregroundStyle(AppTheme.textPrimary)
-                            Text(viewModel.techBlogSettings.source.title)
-                                .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(AppTheme.accentText)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(AppTheme.accentPrimarySubtle, in: Capsule())
-                        }
-                        Text("Preview stories and choose what to import")
+                    Image(systemName: "newspaper")
+                        .font(.title2)
+                        .foregroundStyle(AppTheme.accentText)
+                        .frame(width: 44, height: 44)
+                        .background(AppTheme.accentPrimarySubtle, in: Circle())
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Browse tech blogs")
+                            .font(.headline)
+                            .foregroundStyle(AppTheme.textPrimary)
+                        Text(viewModel.techBlogSettings.source.title)
                             .font(.subheadline)
                             .foregroundStyle(AppTheme.textSecondary)
                     }
-
-                    Spacer(minLength: 4)
-
-                    HStack(spacing: 4) {
-                        Text("Browse")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(AppTheme.accentText)
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(AppTheme.accentText)
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 7)
-                    .background(AppTheme.accentPrimarySubtle, in: Capsule())
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.right")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .accessibilityHidden(true)
                 }
                 .padding(16)
-                .themeCard(cornerRadius: 16)
-                #endif
+                .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+                .contentShape(RoundedRectangle(cornerRadius: 18))
             }
             .buttonStyle(.plain)
             .disabled(viewModel.isImportBusy)

@@ -26,13 +26,32 @@ struct PhoneReaderView: View {
                         .frame(height: 1)
                 }
         }
-        .navigationTitle(viewModel.content?.title ?? "Reader")
+        .navigationTitle(viewModel.content?.source.webURL == nil ? "Listen" : viewModel.content?.title ?? "Reader")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(AppTheme.canvas, for: .navigationBar)
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                ReaderQueueButton(queue: viewModel.listeningQueue, viewModel: viewModel)
+            }
             ToolbarItem(placement: .primaryAction) {
                 PhoneReaderMoreMenu(viewModel: viewModel)
             }
+        }
+    }
+}
+
+private struct ReaderQueueButton: View {
+    @ObservedObject var queue: ListeningQueue
+    let viewModel: ReaderModel
+    @State private var showsQueue = false
+
+    var body: some View {
+        PhoneQueueButton(count: queue.upcoming.count, needsAttention: queue.failure != nil) {
+            showsQueue = true
+        }
+        .sheet(isPresented: $showsQueue) {
+            ListeningQueueSheet(viewModel: viewModel, queue: queue)
+                .presentationDragIndicator(.visible)
         }
     }
 }
@@ -41,7 +60,6 @@ private struct PhoneReaderMoreMenu: View {
     @ObservedObject var viewModel: ReaderModel
     @ObservedObject private var queue: ListeningQueue
     @ObservedObject private var offlineAudio: OfflineAudioManager
-    @State private var showsQueue = false
 
     init(viewModel: ReaderModel) {
         self.viewModel = viewModel
@@ -97,9 +115,6 @@ private struct PhoneReaderMoreMenu: View {
                 }
                 .disabled(queue.upcoming.isEmpty || viewModel.isLoading)
             }
-            Button("Up next, \(queue.upcoming.count) articles", systemImage: "list.bullet") {
-                showsQueue = true
-            }
         } label: {
             Image(systemName: queue.failure != nil || viewModel.playbackFailureCount > 0
                   ? "exclamationmark.circle" : "ellipsis")
@@ -112,10 +127,6 @@ private struct PhoneReaderMoreMenu: View {
         .tint(AppTheme.accentPrimary)
         .accessibilityLabel("Playback actions")
         .accessibilityValue(queue.failure ?? viewModel.phonePlaybackStatus)
-        .sheet(isPresented: $showsQueue) {
-            ListeningQueueSheet(viewModel: viewModel, queue: queue)
-                .presentationDragIndicator(.visible)
-        }
     }
 }
 #endif

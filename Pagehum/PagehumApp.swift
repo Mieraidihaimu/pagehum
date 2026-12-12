@@ -4,8 +4,11 @@ import SwiftData
 
 @main
 struct PagehumApp: App {
-    @StateObject private var model = ReaderModel()
-    @StateObject private var library = LibraryStore()
+    #if os(iOS) && CARPLAY_ENABLED
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    #endif
+    @ObservedObject private var model = AppSession.shared.model
+    @ObservedObject private var library = AppSession.shared.library
     @Environment(\.scenePhase) private var scenePhase
     @State private var navigateAfterImport = false
     @State private var importingSharedURL = false
@@ -47,8 +50,7 @@ struct PagehumApp: App {
                     Text(model.errorMessage ?? "Please try again.")
                 }
                 .onAppear {
-                    model.modelContext = modelContainer.mainContext
-                    model.migrateLegacyPlaybackTextOffsets()
+                    AppSession.shared.attachModelContextIfNeeded()
                     importSharedURL()
                 }
                 .onChange(of: scenePhase) { _, phase in

@@ -112,13 +112,20 @@
         }
       }
     },
+    "%@, %lld%% complete" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$lld%% complete"
+          }
+        }
+      }
+    },
     "%@×" : {
 
     },
     "%lld" : {
-
-    },
-    "%lld articles finished" : {
 
     },
     "%lld comments" : {
@@ -129,16 +136,6 @@
     },
     "%lld lines" : {
 
-    },
-    "%lld matching (%lld total)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld matching (%2$lld total)"
-          }
-        }
-      }
     },
     "%lld more" : {
       "localizations" : {
@@ -215,19 +212,14 @@
     "^[%lld story](inflect: true)" : {
 
     },
-    "^[%lld unique link](inflect: true) ready to save to your library." : {
+    "^[%lld unique link](inflect: true) ready to save to your library" : {
 
     },
     "−%@" : {
 
     },
-    "1 article finished" : {
-
-    },
-    "1 article ready. Opens for reading after import." : {
-
-    },
     "1 article ready. Saves to your library after import." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -288,6 +280,7 @@
 
     },
     "Add a link, a PDF, or your own text." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -307,9 +300,6 @@
 
     },
     "Add content (⌘N)" : {
-
-    },
-    "Add one link to start reading, or several to build your library." : {
 
     },
     "Add to Queue" : {
@@ -387,9 +377,6 @@
         }
       }
     },
-    "Articles you start will appear here, ready to resume." : {
-
-    },
     "Audio" : {
       "localizations" : {
         "zh-Hans" : {
@@ -457,7 +444,7 @@
     "Blog feeds" : {
 
     },
-    "Browse" : {
+    "Browse tech blogs" : {
 
     },
     "Cached audio" : {
@@ -601,16 +588,10 @@
         }
       }
     },
-    "Completed Articles" : {
-
-    },
     "Content" : {
 
     },
     "Continue listening" : {
-
-    },
-    "Continue reading" : {
 
     },
     "Continues automatically · Resume saved positions" : {
@@ -723,6 +704,9 @@
           }
         }
       }
+    },
+    "Enter a web link like example.com/article." : {
+
     },
     "Error" : {
       "localizations" : {
@@ -919,10 +903,14 @@
     "In queue" : {
 
     },
+    "In Safari, tap Share and choose Pagehum to save an article for later." : {
+
+    },
     "Includes saved posts and extracted text, reading progress, favorites, completion history, and daily listening totals. Audio files, voice models, and original PDF files are excluded." : {
 
     },
     "Input" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -999,6 +987,9 @@
         }
       }
     },
+    "Links" : {
+
+    },
     "Listen" : {
 
     },
@@ -1032,6 +1023,7 @@
       }
     },
     "Loading model…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1164,9 +1156,6 @@
     "No starred articles" : {
 
     },
-    "No web links found. Try a link like example.com/article." : {
-
-    },
     "Not selected" : {
 
     },
@@ -1281,9 +1270,6 @@
           }
         }
       }
-    },
-    "Paste text or article links" : {
-
     },
     "Paste text or article links here…" : {
 
@@ -1401,9 +1387,6 @@
     "Preview article" : {
 
     },
-    "Preview stories and choose what to import" : {
-
-    },
     "Progress" : {
 
     },
@@ -1414,6 +1397,7 @@
 
     },
     "Read anything aloud" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1470,9 +1454,6 @@
         }
       }
     },
-    "Reading progress" : {
-
-    },
     "Reading Queue" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1485,6 +1466,15 @@
       }
     },
     "Ready to listen" : {
+
+    },
+    "Ready to open in the reader" : {
+
+    },
+    "Ready to save to your library" : {
+
+    },
+    "Recent" : {
 
     },
     "Refresh" : {
@@ -1629,6 +1619,12 @@
 
     },
     "Search titles, sources, and text" : {
+
+    },
+    "See all" : {
+
+    },
+    "See all articles in Library" : {
 
     },
     "Select" : {
@@ -1893,6 +1889,9 @@
         }
       }
     },
+    "Turn your reading list into audio." : {
+
+    },
     "Unread" : {
 
     },
@@ -1903,9 +1902,6 @@
 
     },
     "Up next" : {
-
-    },
-    "Up next, %lld articles" : {
 
     },
     "URL" : {
@@ -1961,6 +1957,7 @@
       }
     },
     "What would you like to listen to?" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1971,9 +1968,6 @@
       }
     },
     "Your library" : {
-
-    },
-    "Your next good read starts here." : {
 
     },
     "Your next listen starts here" : {

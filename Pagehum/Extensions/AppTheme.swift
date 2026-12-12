@@ -139,19 +139,21 @@ struct ThemeButtonStyle: ButtonStyle {
         case .amber: AppTheme.favorite.opacity(active ? 0.55 : 0.25)
         case .destructive: AppTheme.destructive.opacity(active ? 0.55 : 0.25)
         }
+        let primaryFill = isEnabled ? (active ? AppTheme.ctaHover : AppTheme.cta) : AppTheme.elevated
+        let primaryText = isEnabled ? AppTheme.onAccent : AppTheme.textSecondary
         return configuration.label
             .fontWeight(.semibold)
             .padding(.horizontal, 14)
             .frame(minHeight: minHeight)
-            .foregroundStyle(primary ? AppTheme.onAccent : secondaryText)
-            .background(primary ? (active ? AppTheme.ctaHover : AppTheme.cta) : secondaryFill,
+            .foregroundStyle(primary ? primaryText : secondaryText)
+            .background(primary ? primaryFill : secondaryFill,
                         in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .strokeBorder(primary ? Color.clear : secondaryBorder, lineWidth: 1)
             }
             .shadow(color: primary && isEnabled && isHovering ? AppTheme.ctaGlow : .clear, radius: 16)
-            .opacity(isEnabled ? 1 : 0.45)
+            .opacity(isEnabled || primary ? 1 : 0.45)
             .onHover { isHovering = $0 }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: active)
     }

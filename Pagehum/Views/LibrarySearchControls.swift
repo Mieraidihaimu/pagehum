@@ -46,10 +46,10 @@ struct LibrarySearchControls: View {
     private var searchField: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass").foregroundStyle(AppTheme.textSecondary)
-            TextField("Search titles, sources, and text", text: $query)
+            TextField("Search library", text: $query, prompt: Text("Search library").foregroundColor(AppTheme.textSecondary))
                 .textFieldStyle(.plain)
                 .autocorrectionDisabled()
-                .accessibilityLabel("Search library")
+                .accessibilityHint("Search titles, sources, and text")
                 .focused($isSearching)
                 .onSubmit { isSearching = false }
                 #if os(iOS)
