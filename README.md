@@ -29,6 +29,7 @@ Speech is generated on your device using **Kokoro and Apple's MLX framework**. N
 ## What you can do
 
 - **Listen to your reading list.** Import a web article, PDF, or pasted text into the app.
+- **Listen to research papers.** Choose a PDF with selectable text. Pagehum detects two-column layouts, reads the left column first, and joins sentences across lines and pages. Audio-Clean skips numbered citations during speech. Scans need text recognition before import.
 - **Read along.** Use the reader, playback controls, and text highlighting.
 - **Keep a library and queue.** Search saved content and choose what plays next.
 - **Back up your library.** Export and import saved posts, reading progress, favorites, and listening history from Settings → Library Backup. Audio and voice models are excluded.

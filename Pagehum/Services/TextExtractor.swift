@@ -1,5 +1,4 @@
 import Foundation
-import PDFKit
 import WebKit
 
 private extension String {
@@ -357,16 +356,14 @@ final class TextExtractor: ContentExtracting {
 
     private func extractFromPDF(_ url: URL) async throws -> ReadingContent {
         let title = url.deletingPathExtension().lastPathComponent
-        let text = try await Task.detached {
-            guard let doc = PDFDocument(url: url) else { throw URLError(.cannotOpenFile) }
-            var result = ""
-            for i in 0..<doc.pageCount {
-                if let s = doc.page(at: i)?.string { result += s + "\n\n" }
-                try Task.checkCancellation()
-            }
-            return result
-        }.value
-        return ReadingContent(title: title, body: text.trimmingCharacters(in: .whitespacesAndNewlines), source: .pdf(url))
+        let task = Task.detached { try PDFTextExtractor.extract(from: url) }
+        let text = try await withTaskCancellationHandler {
+            try await task.value
+        } onCancel: {
+            task.cancel()
+        }
+        let document = ReaderDocumentBuilder.pdf(title: title, text: text)
+        return ReadingContent(title: title, body: document.plainText, source: .pdf(url), readerDocument: document)
     }
 }
 

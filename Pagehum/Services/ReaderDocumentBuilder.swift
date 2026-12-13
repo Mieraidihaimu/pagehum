@@ -18,7 +18,20 @@ enum ReaderDocumentBuilder {
         text sourceText: String,
         createdAt: Date = Date()
     ) -> ReaderDocument {
-        let paragraphTexts = paragraphs(in: sourceText)
+        prose(sourceKind: .text, title: title, text: sourceText, createdAt: createdAt)
+    }
+
+    static func pdf(title: String, text: String) -> ReaderDocument {
+        prose(sourceKind: .pdf, title: title, text: text, createdAt: Date())
+    }
+
+    private static func prose(
+        sourceKind: ReaderDocumentManifest.SourceKind,
+        title: String,
+        text: String,
+        createdAt: Date
+    ) -> ReaderDocument {
+        let paragraphTexts = paragraphs(in: text)
         var htmlBlocks: [String] = []
         var projectedBlocks: [ReaderDocumentProjectedBlock] = []
 
@@ -40,7 +53,7 @@ enum ReaderDocumentBuilder {
         ] + htmlBlocks + ["</article>"]).joined(separator: "\n")
 
         return build(
-            sourceKind: .text,
+            sourceKind: sourceKind,
             title: title,
             articleHTML: articleHTML,
             projectedBlocks: projectedBlocks,

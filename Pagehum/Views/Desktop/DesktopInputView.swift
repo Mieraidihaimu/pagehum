@@ -118,7 +118,7 @@ struct DesktopInputView: View {
             }
         case .file:
             VStack(alignment: .leading, spacing: 16) {
-                Text("Open a PDF from your Mac.").foregroundStyle(DesktopStyle.secondary)
+                Text("Open a PDF with selectable text, including two-column papers.").foregroundStyle(DesktopStyle.secondary)
                 Button { showFilePicker = true } label: { Label("Choose PDF…", systemImage: "doc") }
                     .buttonStyle(DesktopButtonStyle(primary: true))
                     .disabled(viewModel.isLoading)

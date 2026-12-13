@@ -235,7 +235,7 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Choose PDF")
                             .font(.subheadline.weight(.medium))
-                        Text("Select a document from Files")
+                        Text("Supports two-column papers with selectable text")
                             .font(.caption)
                             .foregroundStyle(AppTheme.textSecondary)
                     }

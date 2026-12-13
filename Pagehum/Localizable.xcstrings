@@ -1197,8 +1197,15 @@
     "Open →" : {
 
     },
-    "Open a PDF from your Mac." : {
-
+    "Open a PDF with selectable text, including two-column papers." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开带有可选取文本的 PDF，支持双栏论文。"
+          }
+        }
+      }
     },
     "Open an article, a PDF, or a piece of text." : {
 
@@ -1630,16 +1637,6 @@
     "Select" : {
 
     },
-    "Select a document from Files" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从文件中选择文档"
-          }
-        }
-      }
-    },
     "Select all" : {
 
     },
@@ -1817,6 +1814,16 @@
         }
       }
     },
+    "Supports two-column papers with selectable text" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "支持带有可选取文本的双栏论文"
+          }
+        }
+      }
+    },
     "The current article stays in your library." : {
 
     },
@@ -1835,6 +1842,16 @@
     },
     "The remaining saves are still selected. Try deleting them again." : {
 
+    },
+    "This PDF has no readable text. For a scan, run text recognition first." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 PDF 没有可读文本。如果是扫描件，请先进行文字识别。"
+          }
+        }
+      }
     },
     "This is the last article. Playback stops when it finishes." : {
 
@@ -1891,6 +1908,16 @@
     },
     "Turn your reading list into audio." : {
 
+    },
+    "Unlock this PDF before importing it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先解锁此 PDF，再导入。"
+          }
+        }
+      }
     },
     "Unread" : {
 
