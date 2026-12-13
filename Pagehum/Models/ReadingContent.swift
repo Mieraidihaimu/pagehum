@@ -18,4 +18,5 @@ struct ReadingContent {
     var byline: String?
     var siteName: String?
     var readerDocument: ReaderDocument?
+    var originalPDF: PDFOriginal?
 }

@@ -31,11 +31,14 @@ Speech is generated on your device using **Kokoro and Apple's MLX framework**. N
 - **Listen to your reading list.** Import a web article, PDF, or pasted text into the app.
 - **Listen to research papers.** Choose a PDF with selectable text. Pagehum detects two-column layouts, reads the left column first, and joins sentences across lines and pages. Audio-Clean skips numbered citations during speech. Scans need text recognition before import.
 - **Read along.** Use the reader, playback controls, and text highlighting.
+- **Check figures while listening.** Newly imported PDFs open in **Original PDF**. Tap or click a word to play from that sentence. Choose **Reader** for the extracted text or **Split** in a wide window to compare both. Turn off **Follow playback** with the arrow button to zoom in on a graph without the page scrolling away. Turn it back on to return to the current sentence.
 - **Keep a library and queue.** Search saved content and choose what plays next.
 - **Back up your library.** Export and import saved posts, reading progress, favorites, and listening history from Settings → Library Backup. Audio and voice models are excluded.
 - **Discover tech blogs.** Choose Hacker News, Lobsters, or direct feeds from GitHub Engineering, Cloudflare Engineering, Julia Evans, and Martin Fowler. Preview articles before saving them or import several in one tap.
 - **Export audio from your Mac.** Feed the CLI text, a file, stdin, or an article URL; get M4A or WAV.
 - **Choose English voices.** The CLI supports American and British English voice styles and lists them with `pagehum voices`.
+
+Pagehum keeps an offline copy of each new PDF in the library. Removing the library entry removes that copy and leaves the source file alone. For papers imported before this feature or restored from a text-only backup, import the original file again to use the PDF view.
 
 ## Get started
 

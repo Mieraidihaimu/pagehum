@@ -209,6 +209,16 @@ final class ReaderModel: ObservableObject {
         }
     }
 
+    // PDFs follow by default without changing the user's web and text scrolling preference.
+    @Published var followPDF = true
+    var readerAutoScroll: Bool {
+        get { content?.originalPDF == nil ? autoScroll : followPDF }
+        set {
+            if content?.originalPDF == nil { autoScroll = newValue }
+            else { followPDF = newValue }
+        }
+    }
+
     @Published private var appearanceOverrides: [String: ReaderAppearance] = ReaderAppearanceStore.load()
 
     var currentArticleAppearanceKey: String? {
@@ -560,34 +570,34 @@ final class ReaderModel: ObservableObject {
         let resumeOffset = completed ? 0 : item.playbackTextOffset
         stop()
         errorMessage = nil
-        let source: ContentSource
-        if item.sourceType == "url", let value = item.sourceURL, let url = URL(string: value) { source = .url(url) }
-        else { source = .text(item.fullText) }
-
-        let document: ReaderDocument? = {
-            guard let data = item.readerDocumentData else { return nil }
-            return try? JSONDecoder().decode(ReaderDocument.self, from: data)
-        }()
-
-        content = ReadingContent(title: item.title, body: item.fullText, source: source, readerDocument: document)
         currentPlaylistItemID = item.persistentModelID
-
-        if let document {
-            prepare(content!)
-            let resolvedIndex = completed ? 0 : (resumeOffset.map(sentenceIndex(forTextOffset:)) ?? resumeIndex)
-            if resolvedIndex > 0 && resolvedIndex < sentences.count {
-                currentSentenceIndex = resolvedIndex
-                progress = Double(resolvedIndex) / Double(max(1, sentences.count))
-            }
-        } else {
-            prepareTextPublic(item.fullText, resumeAt: resumeIndex, textOffset: resumeOffset)
-        }
+        restoreContent(item, resumeIndex: resumeIndex, resumeOffset: resumeOffset)
         guard !sentences.isEmpty else {
             errorMessage = "This article has no readable text."
             return false
         }
         saveProgressNow()
         return true
+    }
+
+    private func restoreContent(_ item: PlaylistItem, resumeIndex: Int, resumeOffset: Int?) {
+        let source: ContentSource
+        if item.sourceType == "url", let value = item.sourceURL, let url = URL(string: value) {
+            source = .url(url)
+        } else {
+            source = .text(item.fullText)
+        }
+        let document = item.readerDocumentData.flatMap { try? JSONDecoder().decode(ReaderDocument.self, from: $0) }
+        let original = item.originalPDFData.map { PDFOriginal(data: $0, spans: document?.pdfSpans ?? []) }
+        let restored = ReadingContent(title: item.title, body: item.fullText, source: source,
+                                      readerDocument: document, originalPDF: original)
+        content = restored
+        prepare(restored)
+        let index = resumeOffset.map(sentenceIndex(forTextOffset:)) ?? resumeIndex
+        if sentences.indices.contains(index) {
+            currentSentenceIndex = index
+            progress = Double(index) / Double(sentences.count)
+        }
     }
 
     private func extractContent(from source: ContentSource) async throws -> ReadingContent {
@@ -1027,6 +1037,7 @@ final class ReaderModel: ObservableObject {
         }
         let documentData = content.readerDocument.flatMap { try? JSONEncoder().encode($0) }
         let item = PlaylistItem(title: content.title, sourceURL: sourceURL, sourceType: sourceType, fullText: content.body, readerDocumentData: documentData)
+        item.originalPDFData = content.originalPDF?.data
         ctx.insert(item)
         saveLibraryChanges(in: ctx)
         currentPlaylistItemID = item.persistentModelID
@@ -1087,16 +1098,9 @@ final class ReaderModel: ObservableObject {
         guard let id = currentPlaylistItemID,
               let item = modelContext?.model(for: id) as? PlaylistItem else { return }
         stop()
-        let source: ContentSource
-        if item.sourceType == "url", let value = item.sourceURL, let url = URL(string: value) {
-            source = .url(url)
-        } else {
-            source = .text(item.fullText)
-        }
-        content = ReadingContent(title: item.title, body: item.fullText, source: source)
         let completed = item.status == PlaylistItem.Status.completed.rawValue || item.progressPercent >= 1
-        prepareTextPublic(item.fullText, resumeAt: completed ? 0 : item.lastSentenceIndex,
-                          textOffset: completed ? 0 : item.playbackTextOffset)
+        restoreContent(item, resumeIndex: completed ? 0 : item.lastSentenceIndex,
+                       resumeOffset: completed ? 0 : item.playbackTextOffset)
         if completed { progress = 1 }
     }
 
@@ -1111,6 +1115,18 @@ final class ReaderModel: ObservableObject {
         ) {
             saveLibraryChanges(in: modelContext)
         }
+    }
+
+    var currentSentenceRange: NSRange? {
+        let index = currentSentenceIndex
+        guard sentences.indices.contains(index), sentenceStartOffsetsUTF16.indices.contains(index) else { return nil }
+        return NSRange(location: sentenceStartOffsetsUTF16[index], length: sentences[index].utf16.count)
+    }
+
+    func playFromPDF(textOffset: Int) {
+        guard !isLoading, !isPreparing, content?.originalPDF != nil, !sentences.isEmpty else { return }
+        seekToSentence(sentenceIndex(forTextOffset: textOffset))
+        play()
     }
 
     private func playbackTextOffset(for sentenceIndex: Int) -> Int {

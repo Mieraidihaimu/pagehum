@@ -778,6 +778,26 @@
     "Finished" : {
 
     },
+    "Fit page" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "适合页面"
+          }
+        }
+      }
+    },
+    "Follow playback" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟随播放"
+          }
+        }
+      }
+    },
     "For each day, the higher listening total is kept so importing the same backup again does not double-count history. Separate listening on two devices is not added together." : {
 
     },
@@ -1244,12 +1264,32 @@
     "Options for %@" : {
 
     },
+    "Original PDF" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原始 PDF"
+          }
+        }
+      }
+    },
     "Original page" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "原始网页"
+          }
+        }
+      }
+    },
+    "Page %lld of %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %1$lld 页，共 %2$lld 页"
           }
         }
       }
@@ -1468,6 +1508,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "阅读队列"
+          }
+        }
+      }
+    },
+    "Reading view" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "阅读模式"
           }
         }
       }
@@ -1725,6 +1775,16 @@
     },
     "Speech Style" : {
 
+    },
+    "Split" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分屏"
+          }
+        }
+      }
     },
     "Star" : {
 
@@ -2002,6 +2062,26 @@
     },
     "Your source applies to browsing and one-tap imports." : {
 
+    },
+    "Zoom in" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放大"
+          }
+        }
+      }
+    },
+    "Zoom out" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缩小"
+          }
+        }
+      }
     },
     "Your text" : {
       "localizations" : {

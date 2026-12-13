@@ -356,14 +356,17 @@ final class TextExtractor: ContentExtracting {
 
     private func extractFromPDF(_ url: URL) async throws -> ReadingContent {
         let title = url.deletingPathExtension().lastPathComponent
-        let task = Task.detached { try PDFTextExtractor.extract(from: url) }
-        let text = try await withTaskCancellationHandler {
+        let task = Task.detached { try PDFTextExtractor.extractDocument(from: url) }
+        let extracted = try await withTaskCancellationHandler {
             try await task.value
         } onCancel: {
             task.cancel()
         }
-        let document = ReaderDocumentBuilder.pdf(title: title, text: text)
-        return ReadingContent(title: title, body: document.plainText, source: .pdf(url), readerDocument: document)
+        var document = ReaderDocumentBuilder.pdf(title: title, text: extracted.text)
+        document.pdfSpans = extracted.spans
+        let original = PDFOriginal(data: extracted.data, spans: extracted.spans)
+        return ReadingContent(title: title, body: document.plainText, source: .pdf(url),
+                              readerDocument: document, originalPDF: original)
     }
 }
 

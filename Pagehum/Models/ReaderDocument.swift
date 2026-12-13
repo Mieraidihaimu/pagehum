@@ -108,6 +108,7 @@ struct ReaderDocument: Codable, Equatable, Sendable {
     let articleHTML: String
     let plainText: String
     let blockIndex: ReaderDocumentBlockIndex
+    var pdfSpans: [PDFTextSpan]?
 
     var blocks: [ReaderDocumentBlock] { blockIndex.blocks }
 

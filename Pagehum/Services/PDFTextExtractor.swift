@@ -17,6 +17,13 @@ nonisolated enum PDFTextExtractor {
     struct Line {
         let text: String
         let bounds: CGRect
+        var pageStart: Int? = nil
+    }
+
+    struct Extraction {
+        let text: String
+        let data: Data
+        let spans: [PDFTextSpan]
     }
 
     private struct Page {
@@ -33,9 +40,14 @@ nonisolated enum PDFTextExtractor {
     }
 
     static func extract(from url: URL) throws -> String {
-        guard let document = PDFDocument(url: url) else { throw URLError(.cannotOpenFile) }
+        try extractDocument(from: url).text
+    }
+
+    static func extractDocument(from url: URL) throws -> Extraction {
+        let data = try Data(contentsOf: url)
+        guard let document = PDFDocument(data: data) else { throw URLError(.cannotOpenFile) }
         guard !document.isLocked else { throw ImportError.locked }
-        var pages: [Page] = []
+        var pages: [(index: Int, page: Page)] = []
         var occurrences: [String: Int] = [:]
         for index in 0..<document.pageCount {
             try Task.checkCancellation()
@@ -45,12 +57,13 @@ nonisolated enum PDFTextExtractor {
             for key in Set(page.lines.compactMap(page.marginKey)) {
                 occurrences[key, default: 0] += 1
             }
-            pages.append(page)
+            pages.append((index, page))
         }
 
-        var paragraphs: [String] = []
-        var paragraph = ""
-        for page in pages {
+        var text = ""
+        var offset = 0
+        var spans: [PDFTextSpan] = []
+        for (index, page) in pages {
             try Task.checkCancellation()
             let lines = page.lines.filter { line in
                 page.marginKey(for: line) == nil || !isPageNumber(line.text)
@@ -63,23 +76,33 @@ nonisolated enum PDFTextExtractor {
             let ordered = readingOrder(body.isEmpty ? lines : body, in: page.bounds)
             var previous: Line?
             for line in ordered {
-                if !paragraph.isEmpty {
-                    if isBrokenWord(paragraph, followedBy: line.text) {
-                        paragraph.removeLast()
-                    } else if startsParagraph(line, after: previous, text: paragraph) {
-                        paragraphs.append(paragraph)
-                        paragraph = ""
-                    } else if paragraph.last != "-" && paragraph.last != "‐" {
-                        paragraph.append(" ")
+                if !text.isEmpty {
+                    if isBrokenWord(text, followedBy: line.text) {
+                        text.removeLast()
+                        if let last = spans.last, last.textStart + last.length == offset {
+                            spans[spans.count - 1].length -= 1
+                            if last.length == 1 { spans.removeLast() }
+                        }
+                        offset -= 1
+                    } else if startsParagraph(line, after: previous, text: text) {
+                        text += "\n\n"
+                        offset += 2
+                    } else if text.last != "-" && text.last != "‐" {
+                        text.append(" ")
+                        offset += 1
                     }
                 }
-                paragraph += line.text
+                let length = line.text.utf16.count
+                if let start = line.pageStart {
+                    spans.append(PDFTextSpan(page: index, pageStart: start, textStart: offset, length: length))
+                }
+                text += line.text
+                offset += length
                 previous = line
             }
         }
-        if !paragraph.isEmpty { paragraphs.append(paragraph) }
-        guard !paragraphs.isEmpty else { throw ImportError.noText }
-        return paragraphs.joined(separator: "\n\n")
+        guard !text.isEmpty else { throw ImportError.noText }
+        return Extraction(text: text, data: data, spans: spans)
     }
 
     private static func readPage(_ page: PDFPage) -> Page {
@@ -90,8 +113,10 @@ nonisolated enum PDFTextExtractor {
         guard page.rotation == 0, !bounds.isEmpty, !lines.isEmpty,
               lines.allSatisfy({ !$0.bounds.isEmpty && !$0.bounds.isInfinite }) else {
             // No reliable horizontal geometry. Keep PDFKit's native text and order.
-            let text = page.string?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            return Page(bounds: bounds, lines: text.isEmpty ? [] : [Line(text: text, bounds: bounds)])
+            let raw = page.string ?? ""
+            let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            let start = (raw as NSString).range(of: text).location
+            return Page(bounds: bounds, lines: text.isEmpty ? [] : [Line(text: text, bounds: bounds, pageStart: start)])
         }
 
         let heights = lines.filter { $0.text.count >= 25 && $0.bounds.width > $0.bounds.height }
@@ -115,11 +140,12 @@ nonisolated enum PDFTextExtractor {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return [] }
         let rect = selection.bounds(for: page)
-        let original = Line(text: text, bounds: rect)
-        guard rect.minX < bounds.midX, rect.maxX > bounds.midX,
-              selection.numberOfTextRanges(on: page) == 1 else { return [original] }
+        var original = Line(text: text, bounds: rect)
+        guard selection.numberOfTextRanges(on: page) == 1 else { return [original] }
         let range = selection.range(at: 0, on: page)
         guard range.location != NSNotFound, raw.utf16.count <= range.length else { return [original] }
+        original.pageStart = range.location + (raw as NSString).range(of: text).location
+        guard rect.minX < bounds.midX, rect.maxX > bounds.midX else { return [original] }
         for index in raw.indices where raw[index].isWhitespace {
             let offset = index.utf16Offset(in: raw)
             let space = NSRange(location: range.location + offset, length: 1)
@@ -131,8 +157,10 @@ nonisolated enum PDFTextExtractor {
             let right = raw[index...].trimmingCharacters(in: .whitespacesAndNewlines)
             guard !left.isEmpty, !right.isEmpty else { continue }
             return [
-                Line(text: left, bounds: rect.divided(atDistance: gap.minX - rect.minX, from: .minXEdge).slice),
-                Line(text: right, bounds: rect.divided(atDistance: gap.maxX - rect.minX, from: .minXEdge).remainder)
+                Line(text: left, bounds: rect.divided(atDistance: gap.minX - rect.minX, from: .minXEdge).slice,
+                     pageStart: original.pageStart),
+                Line(text: right, bounds: rect.divided(atDistance: gap.maxX - rect.minX, from: .minXEdge).remainder,
+                     pageStart: range.location + (raw as NSString).range(of: right, options: .backwards).location)
             ]
         }
         return [original]

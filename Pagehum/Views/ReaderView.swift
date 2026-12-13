@@ -22,102 +22,11 @@ struct ReaderView: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             if viewModel.content != nil {
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 0) {
-                            if desktopLayout || showsArticleHeading {
-                                VStack(alignment: .leading, spacing: 10) {
-                                    if let site = viewModel.content?.siteName ?? viewModel.content?.source.webURL?.host() {
-                                        Text(site.uppercased()).font(.caption).tracking(1.6).foregroundStyle(AppTheme.textSecondary)
-                                    }
-                                    Text(viewModel.content?.title ?? "Reader")
-                                        .font(desktopLayout ? .system(size: 36, weight: .bold, design: .serif) : .system(.title, design: .serif, weight: .bold))
-                                        .accessibilityAddTraits(.isHeader)
-                                        .tracking(desktopLayout ? -0.8 : 0)
-                                }
-                                .padding(.horizontal, 8)
-                                .padding(.bottom, 16)
-                            }
-                            if let byline = viewModel.content?.byline, !byline.isEmpty {
-                                HStack(spacing: 4) {
-                                    if !desktopLayout && !showsArticleHeading, let site = viewModel.content?.siteName, !site.isEmpty {
-                                        Text(byline)
-                                            .font(.subheadline.weight(.medium))
-                                        Text("·")
-                                        Text(site)
-                                            .font(.subheadline)
-                                    } else {
-                                        Text(byline)
-                                            .font(.subheadline.weight(.medium))
-                                    }
-                                }
-                                .foregroundStyle(AppTheme.textSecondary)
-                                .padding(.horizontal, 8)
-                                .padding(.bottom, 12)
-                            }
-                            ForEach(Array(viewModel.sentences.enumerated()), id: \.offset) { index, sentence in
-                                // Code blocks occupy a sentence slot but render as a code card —
-                                // playback only speaks their announcement. See ArticleSegmenter.
-                                if let block = viewModel.codeBlock(at: index) {
-                                    CodeBlockView(
-                                        block: block,
-                                        index: index,
-                                        currentIndex: viewModel.currentSentenceIndex,
-                                        isPlaying: viewModel.isPlaying,
-                                        textSize: viewModel.textSize,
-                                        onSeek: { viewModel.seekToSentence(index) }
-                                    )
-                                    .id(index)
-                                } else if let table = viewModel.tableBlock(at: index) {
-                                    TableBlockView(
-                                        block: table,
-                                        index: index,
-                                        currentIndex: viewModel.currentSentenceIndex,
-                                        isPlaying: viewModel.isPlaying,
-                                        textSize: viewModel.textSize,
-                                        onSeek: { viewModel.seekToSentence(index) }
-                                    )
-                                    .id(index)
-                                } else {
-                                    SentenceView(
-                                        sentence: sentence,
-                                        index: index,
-                                        currentIndex: viewModel.currentSentenceIndex,
-                                        isPlaying: viewModel.isPlaying,
-                                        currentWord: index == viewModel.currentSentenceIndex ? viewModel.currentWordText : "",
-                                        currentTokenIndex: index == viewModel.currentSentenceIndex ? viewModel.currentTokenIndex : -1,
-                                        textSize: viewModel.textSize
-                                    )
-                                    .id(index)
-                                    .contentShape(Rectangle())
-                                    .onTapGesture { viewModel.seekToSentence(index) }
-                                }
-                            }
-                        }
-                        .frame(maxWidth: readingColumnMaxWidth, alignment: .leading)
-                        .padding(.horizontal, showsArticleHeading ? 14 : 24)
-                        .padding(.top, desktopLayout ? 40 : 20)
-                        .padding(.bottom, showsPlaybackControls ? 76 : 36)
-                        .frame(maxWidth: .infinity)
-                    }
-                    .background(AppTheme.canvas)
-                    .onAppear {
-                        if viewModel.autoScroll, viewModel.currentSentenceIndex > 0 {
-                            proxy.scrollTo(viewModel.currentSentenceIndex, anchor: .center)
-                        }
-                    }
-                    .onChange(of: viewModel.currentSentenceIndex) { _, newIndex in
-                        guard viewModel.autoScroll else { return }
-                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.5)) {
-                            proxy.scrollTo(newIndex, anchor: .center)
-                        }
-                    }
-                    .onChange(of: viewModel.autoScroll) { _, enabled in
-                        guard enabled else { return }
-                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.5)) {
-                            proxy.scrollTo(viewModel.currentSentenceIndex, anchor: .center)
-                        }
-                    }
+                if let original = viewModel.content?.originalPDF, original.document != nil {
+                    PDFReaderView(viewModel: viewModel, original: original) { transcript }
+                        .id(ObjectIdentifier(original))
+                } else {
+                    transcript
                 }
 
                 if showsPlaybackControls {
@@ -134,6 +43,107 @@ struct ReaderView: View {
         #endif
         .environment(\.colorScheme, effectiveColorScheme)
     }
+
+    private var transcript: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    if desktopLayout || showsArticleHeading {
+                        VStack(alignment: .leading, spacing: 10) {
+                            if let site = viewModel.content?.siteName ?? viewModel.content?.source.webURL?.host() {
+                                Text(site.uppercased()).font(.caption).tracking(1.6).foregroundStyle(AppTheme.textSecondary)
+                            }
+                            Text(viewModel.content?.title ?? "Reader")
+                                .font(desktopLayout ? .system(size: 36, weight: .bold, design: .serif) : .system(.title, design: .serif, weight: .bold))
+                                .accessibilityAddTraits(.isHeader)
+                                .tracking(desktopLayout ? -0.8 : 0)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.bottom, 16)
+                    }
+                    if let byline = viewModel.content?.byline, !byline.isEmpty {
+                        HStack(spacing: 4) {
+                            if !desktopLayout && !showsArticleHeading, let site = viewModel.content?.siteName, !site.isEmpty {
+                                Text(byline)
+                                    .font(.subheadline.weight(.medium))
+                                Text("·")
+                                Text(site)
+                                    .font(.subheadline)
+                            } else {
+                                Text(byline)
+                                    .font(.subheadline.weight(.medium))
+                            }
+                        }
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .padding(.horizontal, 8)
+                        .padding(.bottom, 12)
+                    }
+                    ForEach(Array(viewModel.sentences.enumerated()), id: \.offset) { index, sentence in
+                        // Code blocks occupy a sentence slot but render as a code card —
+                        // playback only speaks their announcement. See ArticleSegmenter.
+                        if let block = viewModel.codeBlock(at: index) {
+                            CodeBlockView(
+                                block: block,
+                                index: index,
+                                currentIndex: viewModel.currentSentenceIndex,
+                                isPlaying: viewModel.isPlaying,
+                                textSize: viewModel.textSize,
+                                onSeek: { viewModel.seekToSentence(index) }
+                            )
+                            .id(index)
+                        } else if let table = viewModel.tableBlock(at: index) {
+                            TableBlockView(
+                                block: table,
+                                index: index,
+                                currentIndex: viewModel.currentSentenceIndex,
+                                isPlaying: viewModel.isPlaying,
+                                textSize: viewModel.textSize,
+                                onSeek: { viewModel.seekToSentence(index) }
+                            )
+                            .id(index)
+                        } else {
+                            SentenceView(
+                                sentence: sentence,
+                                index: index,
+                                currentIndex: viewModel.currentSentenceIndex,
+                                isPlaying: viewModel.isPlaying,
+                                currentWord: index == viewModel.currentSentenceIndex ? viewModel.currentWordText : "",
+                                currentTokenIndex: index == viewModel.currentSentenceIndex ? viewModel.currentTokenIndex : -1,
+                                textSize: viewModel.textSize,
+                                highlightWhenPaused: viewModel.content?.originalPDF != nil
+                            )
+                            .id(index)
+                            .contentShape(Rectangle())
+                            .onTapGesture { viewModel.seekToSentence(index) }
+                        }
+                    }
+                }
+                .frame(maxWidth: readingColumnMaxWidth, alignment: .leading)
+                .padding(.horizontal, showsArticleHeading ? 14 : 24)
+                .padding(.top, desktopLayout ? 40 : 20)
+                .padding(.bottom, showsPlaybackControls ? 76 : 36)
+                .frame(maxWidth: .infinity)
+            }
+            .background(AppTheme.canvas)
+            .onAppear {
+                if viewModel.readerAutoScroll || viewModel.content?.originalPDF != nil, viewModel.currentSentenceIndex > 0 {
+                    proxy.scrollTo(viewModel.currentSentenceIndex, anchor: .center)
+                }
+            }
+            .onChange(of: viewModel.currentSentenceIndex) { _, newIndex in
+                guard viewModel.readerAutoScroll else { return }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.5)) {
+                    proxy.scrollTo(newIndex, anchor: .center)
+                }
+            }
+            .onChange(of: viewModel.readerAutoScroll) { _, enabled in
+                guard enabled else { return }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.5)) {
+                    proxy.scrollTo(viewModel.currentSentenceIndex, anchor: .center)
+                }
+            }
+        }
+    }
 }
 
 // MARK: - Sentence
@@ -146,6 +156,7 @@ struct SentenceView: View {
     let currentWord: String
     let currentTokenIndex: Int
     var textSize: Double = 17
+    var highlightWhenPaused = false
     @ScaledMetric(relativeTo: .body) private var fontScale: CGFloat = 1
 
     private var readerFont: Font {
@@ -174,7 +185,7 @@ struct SentenceView: View {
         .animation(.easeInOut(duration: 0.3), value: currentIndex)
     }
 
-    private var isCurrent: Bool { index == currentIndex && isPlaying }
+    private var isCurrent: Bool { index == currentIndex && (isPlaying || highlightWhenPaused) }
 
     private var textColor: Color {
         if !isPlaying { return AppTheme.textPrimary }

@@ -1,5 +1,7 @@
 import CoreText
 import Foundation
+import PDFKit
+import SwiftData
 import Testing
 @testable import Pagehum
 
@@ -74,6 +76,15 @@ struct PDFTextExtractorTests {
             "A well-known method was used."
         ])
         #expect(result.spokenTextMappings[1]?.spokenText.hasSuffix("across columns.") == true)
+        let original = try #require(content.originalPDF)
+        let first = original.selections(for: (content.body as NSString).range(of: "international"))
+        #expect(first.compactMap(\.string) == ["inter", "national"])
+        let continuation = original.selections(for: (content.body as NSString).range(of: "continued on the next page"))
+        #expect(continuation.compactMap(\.string) == ["continued", "on the next page"])
+        #expect(continuation.first?.pages.first === original.document?.page(at: 0))
+        #expect(continuation.last?.pages.first === original.document?.page(at: 1))
+        let secondColumn = original.selections(for: (content.body as NSString).range(of: "independent"))
+        #expect(secondColumn.first?.string == "independent")
         let verbatim = ReaderDocumentSentenceProjector.segment(document, mode: .verbatim, splitProse: ReaderModel.splitIntoSentences)
         #expect(verbatim.sentences == result.sentences)
         #expect(verbatim.spokenTextMappings.isEmpty)
@@ -104,6 +115,54 @@ struct PDFTextExtractorTests {
         #expect(throws: PDFTextExtractor.ImportError.noText) {
             try PDFTextExtractor.extract(from: url)
         }
+    }
+
+    @Test
+    func originalAndSentencePositionSurviveReopeningWithoutTheSourceFile() async throws {
+        let url = try makePDF([
+            [("Repeat this sentence. A different one.", 55, 700)],
+            [("Repeat this sentence. The final sentence.", 55, 700)]
+        ])
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let config = ModelConfiguration(url: directory.appendingPathComponent("Library.store"), cloudKitDatabase: .none)
+        let container = try ModelContainer(for: PlaylistItem.self, configurations: config)
+        let model = ReaderModel(loadModelOnInit: false)
+        defer { model.cleanup() }
+        model.modelContext = container.mainContext
+        await model.loadPDF(url)
+        try FileManager.default.removeItem(at: url)
+        #expect(model.sentences.count == 4)
+        model.seekToSentence(2)
+        let context = ModelContext(container)
+        let item = try #require(context.fetch(FetchDescriptor<PlaylistItem>()).first)
+        let reopened = ReaderModel(loadModelOnInit: false, audioGenerator: { _, _ in nil })
+        defer { reopened.cleanup() }
+        reopened.modelContext = context
+        #expect(reopened.openLibraryItem(item))
+        #expect(reopened.currentSentenceIndex == 2)
+        let original = try #require(reopened.content?.originalPDF)
+        let page = try #require(original.document?.page(at: 1))
+        let range = try #require(reopened.currentSentenceRange)
+        let selection = try #require(original.selections(for: range).first)
+        #expect(selection.pages.first === page)
+        #expect(selection.string == "Repeat this sentence.")
+        let word = try #require(page.selection(for: NSRange(location: 25, length: 5)))
+        let box = word.bounds(for: page)
+        let offset = try #require(original.textOffset(at: CGPoint(x: box.midX, y: box.midY), on: page))
+        reopened.isModelLoaded = true
+        reopened.playFromPDF(textOffset: offset)
+        #expect(reopened.currentSentenceIndex == 3)
+        #expect(reopened.isPreparing)
+        reopened.stop()
+        #expect(original.textOffset(at: CGPoint(x: 400, y: 200), on: page) == nil)
+        let legacy = PlaylistItem(title: "Old PDF", sourceType: "pdf", fullText: "Text only.")
+        context.insert(legacy)
+        try context.save()
+        #expect(reopened.openLibraryItem(legacy))
+        #expect(reopened.content?.originalPDF == nil)
+        #expect(reopened.sentences == ["Text only."])
     }
 
     private func makePDF(_ pages: [[(String, CGFloat, CGFloat)]]) throws -> URL {
