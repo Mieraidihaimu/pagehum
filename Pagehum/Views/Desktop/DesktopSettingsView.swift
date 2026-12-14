@@ -8,11 +8,6 @@ struct DesktopSettingsView: View {
     var openTechBlogSettings: () -> Void
     var openOfflineAudio: () -> Void
     var openReader: () -> Void
-    @State private var cacheSize = AudioCacheManager.formattedSize()
-    @State private var cacheCount = AudioCacheManager.fileCount()
-    @State private var clearConfirmation = false
-    @State private var cacheMessage: String?
-    @State private var cacheError: String?
     @State private var showLibraryBackup = false
 
     var body: some View {
@@ -96,21 +91,12 @@ struct DesktopSettingsView: View {
             sectionTitle("Storage")
             settingsGroup {
                 SettingsNavRow(trailingIcon: "chevron.right", action: openOfflineAudio) {
-                    OfflineAudioSettingsLabel()
+                    OfflineAudioSettingsLabel(manager: viewModel.offlineAudio)
                 }
                 groupDivider
-                settingsRow {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Cached audio")
-                        Text("\(cacheSize) · \(cacheCount) files").font(.caption).foregroundStyle(DesktopStyle.secondary)
-                    }
-                    Spacer()
-                    Button { clearConfirmation = true } label: { Label("Clear cache", systemImage: "trash") }
-                        .buttonStyle(DesktopButtonStyle()).disabled(cacheCount == 0)
-                }
-            }
-            if let cacheMessage {
-                Text(cacheMessage).font(.caption).foregroundStyle(DesktopStyle.secondary).padding(.top, 8)
+                settingsRow { PDFStorageRow(viewModel: viewModel) }
+                groupDivider
+                settingsRow { AudioCacheRow() }
             }
 
             sectionTitle("Data")
@@ -142,7 +128,6 @@ struct DesktopSettingsView: View {
             }
             .padding(.top, 24)
         }
-        .onAppear(perform: refreshCache)
         .sheet(isPresented: $showLibraryBackup) {
             NavigationStack {
                 LibraryBackupView(viewModel: viewModel)
@@ -155,19 +140,6 @@ struct DesktopSettingsView: View {
             }
             .frame(minWidth: 540, idealWidth: 580, minHeight: 520, idealHeight: 560)
         }
-        .confirmationDialog("Clear cached audio?", isPresented: $clearConfirmation, titleVisibility: .visible) {
-            Button("Clear cache", role: .destructive) {
-                do {
-                    try AudioCacheManager.clearAll()
-                    refreshCache()
-                    cacheMessage = "Cache cleared. Your library is unchanged."
-                } catch { cacheError = error.localizedDescription }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: { Text("This removes \(cacheSize) of generated audio. Articles will generate audio again when you listen.") }
-        .alert("Couldn’t clear cache", isPresented: Binding(get: { cacheError != nil }, set: { if !$0 { cacheError = nil } })) {
-            Button("OK") { cacheError = nil }
-        } message: { Text(cacheError ?? "") }
     }
 
     private func sectionTitle(_ title: LocalizedStringKey) -> some View {
@@ -192,11 +164,6 @@ struct DesktopSettingsView: View {
         HStack(spacing: 16, content: content)
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func refreshCache() {
-        cacheSize = AudioCacheManager.formattedSize()
-        cacheCount = AudioCacheManager.fileCount()
     }
 }
 

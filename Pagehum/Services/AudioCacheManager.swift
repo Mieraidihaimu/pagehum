@@ -13,38 +13,22 @@ nonisolated enum AudioCacheManager {
         return dir
     }
 
-    static func totalSize() -> Int64 {
-        let fm = FileManager.default
-        guard let enumerator = fm.enumerator(at: cacheDirectory, includingPropertiesForKeys: [.fileSizeKey], options: [.skipsHiddenFiles]) else {
-            return 0
-        }
-        var total: Int64 = 0
-        for case let url as URL in enumerator {
-            if let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize {
-                total += Int64(size)
-            }
-        }
-        return total
+    struct Usage: Sendable {
+        var bytes: Int64 = 0
+        var audioFiles = 0
+        var formatted: String { ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) }
     }
 
-    static func fileCount() -> Int {
-        let fm = FileManager.default
-        let contents = (try? fm.contentsOfDirectory(at: cacheDirectory, includingPropertiesForKeys: nil)) ?? []
-        return contents.filter { $0.pathExtension == "m4a" }.count
-    }
-
-    static func clearAll() throws {
-        let fm = FileManager.default
-        let contents = try fm.contentsOfDirectory(at: cacheDirectory, includingPropertiesForKeys: nil)
-        for url in contents {
-            try fm.removeItem(at: url)
+    static func usage(in directory: URL) -> Usage {
+        let keys: Set<URLResourceKey> = [.fileSizeKey, .isRegularFileKey]
+        var result = Usage()
+        guard let files = FileManager.default.enumerator(at: directory, includingPropertiesForKeys: Array(keys),
+                                                        options: .skipsHiddenFiles) else { return result }
+        for case let url as URL in files {
+            guard let values = try? url.resourceValues(forKeys: keys), values.isRegularFile == true else { continue }
+            result.bytes += Int64(values.fileSize ?? 0)
+            if url.pathExtension == "m4a" { result.audioFiles += 1 }
         }
-    }
-
-    static func formattedSize() -> String {
-        let bytes = totalSize()
-        let formatter = ByteCountFormatter()
-        formatter.countStyle = .file
-        return formatter.string(fromByteCount: bytes)
+        return result
     }
 }

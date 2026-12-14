@@ -16,7 +16,7 @@ A native reader for Mac and iPhone, with local speech generation and a Mac comma
 
 Turn articles, PDFs, and pasted text into a listening library. Follow along while Pagehum reads, queue up your next article, or export narration from the terminal as M4A or WAV.
 
-Speech is generated on your device using **Kokoro and Apple's MLX framework**. No speech API key or cloud TTS service is required. Web imports and tech blog discovery use the network; downloaded text and model assets can be used for local synthesis.
+Speech is generated on your device using **Kokoro and Apple's MLX framework**. No speech API key or cloud TTS service is required. Web imports, tech blog discovery, daily paper listings and PDF downloads use the network. Saved documents and voices work locally.
 
 [Listen to a short Pagehum voice sample](https://github.com/Mieraidihaimu/pagehum/releases/download/v0.1.0/pagehum-sample.m4a).
 
@@ -29,6 +29,7 @@ Speech is generated on your device using **Kokoro and Apple's MLX framework**. N
 ## What you can do
 
 - **Listen to your reading list.** Import a web article, PDF, or pasted text into the app.
+- **Browse arXiv papers.** Open **Add → Browse arXiv papers**. **Top** ranks [Hugging Face Daily Papers](https://huggingface.co/papers) by community upvotes. **Classics** offers a small selection in AI and physics. Search the collection by title, author or arXiv ID, expand a summary, then choose **Download PDF** to save and open the paper in Pagehum. In-app arXiv imports support PDFs up to 64 MB with selectable text.
 - **Listen to research papers.** Choose a PDF with selectable text. Pagehum detects two-column layouts, reads the left column first, and joins sentences across lines and pages. Audio-Clean skips numbered citations during speech. Scans need text recognition before import.
 - **Read along.** Use the reader, playback controls, and text highlighting.
 - **Check figures while listening.** Newly imported PDFs open in **Original PDF**. Tap or click a word to play from that sentence. Choose **Reader** for the extracted text or **Split** in a wide window to compare both. Turn off **Follow playback** with the arrow button to zoom in on a graph without the page scrolling away. Turn it back on to return to the current sentence.
@@ -38,7 +39,15 @@ Speech is generated on your device using **Kokoro and Apple's MLX framework**. N
 - **Export audio from your Mac.** Feed the CLI text, a file, stdin, or an article URL; get M4A or WAV.
 - **Choose English voices.** The CLI supports American and British English voice styles and lists them with `pagehum voices`.
 
-Pagehum keeps an offline copy of each new PDF in the library. Removing the library entry removes that copy and leaves the source file alone. For papers imported before this feature or restored from a text-only backup, import the original file again to use the PDF view.
+### Local storage
+
+Open **Settings → Storage** to see how much space each category uses.
+
+- **Offline Audio** lists saved articles and their sizes across all saved voices. Choose **Select** to delete individual saves or select all. Audio in use or in the listening queue stays protected.
+- **Playback cache** holds temporary speech and timing files. Clearing it leaves saved audio and documents intact. Pagehum rebuilds the cache as you listen.
+- **Stored PDFs** lists original PDF copies by size. Remove one or all copies while keeping the extracted text, listening position and offline audio. Your source files stay untouched.
+
+Open **Browse arXiv papers → Saved** to read a downloaded PDF offline or download a removed copy again. If the paper’s text has changed, Pagehum keeps your existing text and position. For a PDF imported from your device, reimport the original file to restore the page view.
 
 ## Get started
 

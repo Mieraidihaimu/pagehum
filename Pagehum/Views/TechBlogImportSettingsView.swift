@@ -142,60 +142,6 @@ struct TechBlogSettingsLabel: View {
     }
 }
 
-/// Opens the article browser from Add Content.
-struct TechBlogQuickImportView: View {
-    @ObservedObject var viewModel: ReaderModel
-    var openReader: (() -> Void)? = nil
-    var openLibrary: (() -> Void)? = nil
-    @State private var showBrowser = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Button {
-                showBrowser = true
-            } label: {
-                HStack(spacing: 14) {
-                    Image(systemName: "newspaper")
-                        .font(.title2)
-                        .foregroundStyle(AppTheme.accentText)
-                        .frame(width: 44, height: 44)
-                        .background(AppTheme.accentPrimarySubtle, in: Circle())
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Browse tech blogs")
-                            .font(.headline)
-                            .foregroundStyle(AppTheme.textPrimary)
-                        Text(viewModel.techBlogSettings.source.title)
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.textSecondary)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.right")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .accessibilityHidden(true)
-                }
-                .padding(16)
-                .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 18))
-                .contentShape(RoundedRectangle(cornerRadius: 18))
-            }
-            .buttonStyle(.plain)
-            .disabled(viewModel.isImportBusy)
-
-            if let message = viewModel.techBlogMessage {
-                Text(message)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .padding(.horizontal, 4)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .sheet(isPresented: $showBrowser) {
-            TechBlogBrowseView(viewModel: viewModel, openReader: openReader, openLibrary: openLibrary)
-        }
-    }
-}
-
 private struct TechBlogImportButton: View {
     @ObservedObject var viewModel: ReaderModel
     var prominent = true

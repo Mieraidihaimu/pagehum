@@ -2,8 +2,21 @@ import SwiftData
 import SwiftUI
 
 struct OfflineAudioSettingsLabel: View {
+    @ObservedObject var manager: OfflineAudioManager
+    @State private var bytes: Int64?
+
     var body: some View {
-        Label("Offline Audio", systemImage: "arrow.down.circle")
+        HStack {
+            Label("Offline Audio", systemImage: "arrow.down.circle")
+            Spacer()
+            if let bytes {
+                Text(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))
+                    .foregroundStyle(AppTheme.textSecondary)
+            }
+        }
+        .task(id: manager.progress.mapValues(\.state)) {
+            bytes = await manager.store.storageByArticle().values.reduce(0, +)
+        }
     }
 }
 
@@ -12,6 +25,7 @@ struct OfflineAudioListView: View {
     @ObservedObject private var manager: OfflineAudioManager
     @ObservedObject private var queue: ListeningQueue
     @Query(sort: \PlaylistItem.dateAdded, order: .reverse) private var items: [PlaylistItem]
+    @State private var sizes: [String: Int64] = [:]
     @State private var selecting = false
     @State private var selection: Set<String> = []
     @State private var confirmingRemoval = false
@@ -104,6 +118,9 @@ struct OfflineAudioListView: View {
             }
             #endif
         }
+        .task(id: manager.progress.mapValues(\.state)) {
+            sizes = await manager.store.storageByArticle()
+        }
         .navigationTitle("Offline Audio")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -187,6 +204,10 @@ struct OfflineAudioListView: View {
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text(entry.title).font(.headline).lineLimit(2)
+                if let bytes = sizes[entry.id] {
+                    Text(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))
+                        .font(.caption).foregroundStyle(AppTheme.textSecondary)
+                }
                 OfflineAudioProgressView(manager: manager, id: entry.displayRecord.request.id)
                 if entry.records.count > 1 {
                     Text("^[\(entry.records.count) saved voice](inflect: true)").font(.caption).foregroundStyle(AppTheme.textSecondary)

@@ -68,6 +68,19 @@ nonisolated final class OfflineAudioStore: @unchecked Sendable {
         }
     }
 
+    /// Include partial saves, timing files and manifests. Keep directory walks off the playback queue.
+    func storageByArticle() async -> [String: Int64] {
+        let records = allRecords()
+        return await Task.detached(priority: .utility) { [directory] in
+            var sizes: [String: Int64] = [:]
+            for record in records {
+                let folder = directory.appendingPathComponent(record.request.id)
+                sizes[record.request.textID, default: 0] += AudioCacheManager.usage(in: folder).bytes
+            }
+            return sizes
+        }.value
+    }
+
     func allRecords() -> [Record] { queue.sync { Array(records.values) } }
     func record(_ id: String) -> Record? { queue.sync { records[id] } }
 

@@ -21,7 +21,7 @@ final class TextExtractor: ContentExtracting {
         case .url(let url):
             return try await extractFromWeb(url)
         case .pdf(let url):
-            return try await extractFromPDF(url)
+            return try await Self.extractFromPDF(url, title: url.deletingPathExtension().lastPathComponent)
         case .text(let text):
             let document = ReaderDocumentBuilder.pastedText(title: "Pasted Text", text: text)
             return ReadingContent(
@@ -354,8 +354,7 @@ final class TextExtractor: ContentExtracting {
         try await delegate.waitForCompletion()
     }
 
-    private func extractFromPDF(_ url: URL) async throws -> ReadingContent {
-        let title = url.deletingPathExtension().lastPathComponent
+    static func extractFromPDF(_ url: URL, title: String) async throws -> ReadingContent {
         let task = Task.detached { try PDFTextExtractor.extractDocument(from: url) }
         let extracted = try await withTaskCancellationHandler {
             try await task.value

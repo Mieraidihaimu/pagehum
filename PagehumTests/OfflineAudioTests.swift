@@ -7,6 +7,33 @@ import Testing
 @Suite(.serialized)
 struct OfflineAudioTests {
     @Test
+    func playbackCacheAndExplicitSavesHaveIndependentSizesAndRemoval() async throws {
+        let fixture = try await OfflineFixture()
+        defer { fixture.cleanup() }
+        let item = try fixture.add("Keep offline")
+        let request = fixture.model.offlineRequest(for: item)
+        _ = try fixture.store.register(request)
+        _ = try fixture.store.save(OfflineTestEngine.audio(), id: request.id, index: 0)
+        let sizes = await fixture.store.storageByArticle()
+        #expect((sizes[request.textID] ?? 0) > 0)
+
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let cache = AudioDiskCache(directory: directory)
+        cache.store(text: "Cache", voiceKey: "voice", buffer: OfflineTestEngine.audio().buffer, tokens: nil)
+        #expect(cache.contains(text: "Cache", voiceKey: "voice"))
+        let before = await cache.usage()
+        #expect(before.bytes > 0)
+        #expect(before.audioFiles == 1)
+        try await cache.clear()
+        #expect(await cache.usage().bytes == 0)
+        #expect(await fixture.store.storageByArticle() == sizes)
+        #expect(fixture.store.load(id: request.id, index: 0) != nil)
+        try fixture.store.remove(request.id)
+        #expect(await fixture.store.storageByArticle().isEmpty)
+    }
+
+    @Test
     func savesBulkArticlesAndPlaysWholeQueueWithoutAnEngineInBackground() async throws {
         let fixture = try await OfflineFixture()
         defer { fixture.cleanup() }

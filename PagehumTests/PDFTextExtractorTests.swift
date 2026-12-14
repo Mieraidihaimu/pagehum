@@ -165,6 +165,72 @@ struct PDFTextExtractorTests {
         #expect(reopened.sentences == ["Text only."])
     }
 
+    @Test
+    func arxivDownloadReopenRemoveAndRestore() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let config = ModelConfiguration(url: directory.appendingPathComponent("Library.store"), cloudKitDatabase: .none)
+        let container = try ModelContainer(for: PlaylistItem.self, configurations: config)
+        let model = ReaderModel(loadModelOnInit: false)
+        defer { model.cleanup() }
+        model.modelContext = container.mainContext
+        let paper = ArxivPaper.classics[0]
+        let pages: [[(String, CGFloat, CGFloat)]] = [[("First sentence. Second sentence.", 55, 700)]]
+        let url = try makePDF(pages)
+        try await model.openArxivPaper(paper) { _ in url }
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+        #expect(model.content?.title == paper.title)
+        #expect(model.content?.readerDocument?.manifest.title == paper.title)
+        #expect(model.content?.originalPDF?.document?.pageCount == 1)
+        let query = FetchDescriptor<PlaylistItem>()
+        let item = try #require(container.mainContext.fetch(query).first)
+        #expect(item.arxivPaper?.id == paper.id)
+        let bytes = try #require(item.originalPDFData?.count)
+        let sizes = try await ReaderModel.storedPDFSizes(in: container)
+        #expect(sizes[item.persistentModelID] == Int64(bytes))
+        model.seekToSentence(1)
+        item.isFavorite = true
+        let identity = item.offlineTextID
+        try await model.openArxivPaper(paper) { _ in throw URLError(.notConnectedToInternet) }
+        #expect(model.currentSentenceIndex == 1)
+        try model.removePDFs([item])
+        #expect(model.content?.originalPDF == nil)
+        #expect(model.currentSentenceIndex == 1)
+        #expect(item.offlineTextID == identity)
+        #expect(item.lastSentenceIndex == 1)
+        #expect(try ModelContext(container).fetch(query).first?.originalPDFData == nil)
+        #expect(try await ReaderModel.storedPDFSizes(in: container).isEmpty)
+        await #expect(throws: ArxivPapers.Failure.changed) {
+            try await model.openArxivPaper(paper) { _ in try makePDF([[("Updated text.", 55, 700)]]) }
+        }
+        #expect(item.originalPDFData == nil)
+        #expect(!model.isImportBusy)
+        try await model.openArxivPaper(paper) { _ in try makePDF(pages) }
+        #expect(model.content?.originalPDF?.document?.pageCount == 1)
+        #expect(model.currentSentenceIndex == 1)
+        #expect(item.isFavorite)
+        #expect(try container.mainContext.fetchCount(query) == 1)
+    }
+
+    @Test
+    func failedPaperLeavesExistingReaderAndLibraryAlone() async throws {
+        let container = try ModelContainer(for: PlaylistItem.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let model = ReaderModel(loadModelOnInit: false)
+        defer { model.cleanup() }
+        model.modelContext = container.mainContext
+        await model.loadText("Keep reading.")
+        let previous = model.currentPlaylistItemID
+        let file = try makePDF([[]])
+        await #expect(throws: PDFTextExtractor.ImportError.noText) {
+            try await model.openArxivPaper(ArxivPaper.classics[0]) { _ in file }
+        }
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+        #expect(model.currentPlaylistItemID == previous)
+        #expect(!model.isImportBusy)
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<PlaylistItem>()) == 1)
+    }
+
     private func makePDF(_ pages: [[(String, CGFloat, CGFloat)]]) throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).pdf")
         var box = CGRect(x: 0, y: 0, width: 612, height: 792)

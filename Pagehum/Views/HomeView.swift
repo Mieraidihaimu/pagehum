@@ -44,7 +44,7 @@ struct HomeView: View {
                 URLImportStatusView(viewModel: viewModel, openLibrary: openLibrary)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                TechBlogQuickImportView(viewModel: viewModel, openReader: showReader, openLibrary: openLibrary)
+                DiscoveryLinks(viewModel: viewModel, openReader: showReader, openLibrary: openLibrary)
 
                 #if os(iOS)
                 RecentArticles(viewModel: viewModel, openReader: showReader, openLibrary: openLibrary)

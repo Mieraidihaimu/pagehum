@@ -51,7 +51,7 @@ struct DesktopInputView: View {
             }
             .padding(.top, 16)
 
-            TechBlogQuickImportView(viewModel: viewModel, openReader: openReader)
+            DiscoveryLinks(viewModel: viewModel, openReader: openReader)
                 .padding(.top, 8)
 
             if let continueItem {

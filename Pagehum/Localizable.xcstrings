@@ -33,7 +33,13 @@
         }
       }
     },
+    "· Most upvotes first" : {
+
+    },
     "/ Offline Audio" : {
+
+    },
+    "/ Tech blogs" : {
 
     },
     "%@" : {
@@ -49,12 +55,12 @@
         }
       }
     },
-    "%@ · %lld files" : {
+    "%@ · %lld audio files" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@ · %2$lld files"
+            "value" : "%1$@ · %2$lld audio files"
           }
         }
       }
@@ -128,6 +134,16 @@
     "%lld" : {
 
     },
+    "%lld / %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld / %2$lld"
+          }
+        }
+      }
+    },
     "%lld comments" : {
 
     },
@@ -168,6 +184,12 @@
     "%lld skipped" : {
 
     },
+    "%lld upcoming" : {
+
+    },
+    "%lld upvotes" : {
+
+    },
     "%lld%%" : {
 
     },
@@ -205,6 +227,16 @@
     },
     "^[%lld article](inflect: true) up next" : {
 
+    },
+    "^[%lld PDF](inflect: true) · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "^[%1$lld PDF](inflect: true) · %2$@"
+          }
+        }
+      }
     },
     "^[%lld saved voice](inflect: true)" : {
 
@@ -251,7 +283,16 @@
         }
       }
     },
+    "A Pagehum selection from AI and physics." : {
+
+    },
     "A place for your next listen" : {
+
+    },
+    "A-" : {
+
+    },
+    "A+" : {
 
     },
     "About" : {
@@ -294,6 +335,9 @@
 
     },
     "Add an article or choose one from your library." : {
+
+    },
+    "Add an article, a PDF or your own text." : {
 
     },
     "Add content" : {
@@ -377,6 +421,15 @@
         }
       }
     },
+    "arXiv didn’t return a PDF. Try again later." : {
+
+    },
+    "arXiv papers" : {
+
+    },
+    "arXiv:%@" : {
+
+    },
     "Audio" : {
       "localizations" : {
         "zh-Hans" : {
@@ -388,6 +441,7 @@
       }
     },
     "Audio Files" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -444,13 +498,17 @@
     "Blog feeds" : {
 
     },
+    "Browse arXiv papers" : {
+
+    },
+    "Browse classics" : {
+
+    },
     "Browse tech blogs" : {
 
     },
-    "Cached audio" : {
-
-    },
     "Cached Audio" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -518,6 +576,7 @@
 
     },
     "Clear Audio Cache" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -528,6 +587,7 @@
       }
     },
     "Clear Audio Cache?" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -555,7 +615,13 @@
     "Clear selection" : {
 
     },
+    "Clear text" : {
+
+    },
     "Clear upcoming" : {
+
+    },
+    "Clearing the playback cache keeps your saved offline audio and PDFs." : {
 
     },
     "Collapse section" : {
@@ -577,6 +643,9 @@
           }
         }
       }
+    },
+    "Collection" : {
+
     },
     "Completed" : {
       "localizations" : {
@@ -612,10 +681,19 @@
     "Couldn’t import shared link" : {
 
     },
+    "Couldn’t load papers" : {
+
+    },
     "Couldn’t load preview" : {
 
     },
     "Couldn’t load stories" : {
+
+    },
+    "Couldn’t manage PDFs" : {
+
+    },
+    "Couldn’t open paper" : {
 
     },
     "Couldn’t save favorite" : {
@@ -625,6 +703,12 @@
 
     },
     "Daily Activity" : {
+
+    },
+    "Daily papers are unavailable. Try again or browse Classics." : {
+
+    },
+    "Daily picks and research classics" : {
 
     },
     "Dark" : {
@@ -639,10 +723,14 @@
     "days" : {
 
     },
+    "Decrease speed" : {
+
+    },
     "Delete %lld" : {
 
     },
     "Delete All Audio Files" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -661,7 +749,13 @@
     "Delete offline audio for ^[%lld article](inflect: true)?" : {
 
     },
+    "Deselect" : {
+
+    },
     "Deselect all" : {
+
+    },
+    "Deselect all articles" : {
 
     },
     "Discard link" : {
@@ -686,7 +780,13 @@
     "Done" : {
 
     },
+    "Download and open in Pagehum" : {
+
+    },
     "Download natural voices (%@)" : {
+
+    },
+    "Download PDF" : {
 
     },
     "Downloading natural voices…" : {
@@ -775,6 +875,9 @@
     "Filters" : {
 
     },
+    "Fine adjust" : {
+
+    },
     "Finished" : {
 
     },
@@ -808,6 +911,7 @@
 
     },
     "Generated audio files are stored locally for offline playback." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -834,6 +938,12 @@
     "Hacker News" : {
 
     },
+    "Hide sidebar" : {
+
+    },
+    "Hide sidebar (⌘⌥S)" : {
+
+    },
     "How Import Works" : {
 
     },
@@ -847,6 +957,9 @@
           }
         }
       }
+    },
+    "Hugging Face Daily Papers" : {
+
     },
     "iCloud Drive" : {
 
@@ -883,6 +996,9 @@
 
     },
     "Import links" : {
+
+    },
+    "Import links (⌘Return)" : {
 
     },
     "Import merges with your library. Matching posts keep the most recently played reading position and favorites from either library. Different versions of a post’s text are kept separately." : {
@@ -927,6 +1043,9 @@
 
     },
     "Includes saved posts and extracted text, reading progress, favorites, completion history, and daily listening totals. Audio files, voice models, and original PDF files are excluded." : {
+
+    },
+    "Increase speed" : {
 
     },
     "Input" : {
@@ -1019,10 +1138,16 @@
     "Listen in the displayed sort order" : {
 
     },
+    "Listen to your reading list" : {
+
+    },
     "Listening progress" : {
 
     },
     "Listening queue" : {
+
+    },
+    "Listening queue, %lld upcoming" : {
 
     },
     "Listening stats" : {
@@ -1052,6 +1177,9 @@
           }
         }
       }
+    },
+    "Loading papers…" : {
+
     },
     "Loading preview…" : {
 
@@ -1173,7 +1301,13 @@
     "No results" : {
 
     },
+    "No saved papers" : {
+
+    },
     "No starred articles" : {
+
+    },
+    "No stored PDFs" : {
 
     },
     "Not selected" : {
@@ -1214,7 +1348,13 @@
     "On" : {
 
     },
+    "Only Pagehum’s copies will be removed. For files imported from your device, you’ll need the original files to see the PDF pages again." : {
+
+    },
     "Open →" : {
+
+    },
+    "Open a local copy or download its PDF again." : {
 
     },
     "Open a PDF with selectable text, including two-column papers." : {
@@ -1255,24 +1395,23 @@
     "Open Pagehum to prepare audio" : {
 
     },
+    "Open PDF" : {
+
+    },
+    "Open saved PDF" : {
+
+    },
     "Open selected article" : {
 
     },
     "Opening article…" : {
 
     },
-    "Options for %@" : {
+    "Opening PDF…" : {
 
     },
-    "Original PDF" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "原始 PDF"
-          }
-        }
-      }
+    "Options for %@" : {
+
     },
     "Original page" : {
       "localizations" : {
@@ -1280,6 +1419,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "原始网页"
+          }
+        }
+      }
+    },
+    "Original PDF" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原始 PDF"
           }
         }
       }
@@ -1304,7 +1453,16 @@
         }
       }
     },
+    "Pagehum will regenerate temporary audio as you listen. Saved offline audio and PDFs will stay on this device." : {
+
+    },
+    "Papers you download from arXiv will appear here." : {
+
+    },
     "Paste article links" : {
+
+    },
+    "Paste one or more links" : {
 
     },
     "Paste or type text here..." : {
@@ -1353,6 +1511,9 @@
         }
       }
     },
+    "PDF copies you import or download will appear here." : {
+
+    },
     "PDF document" : {
 
     },
@@ -1382,6 +1543,9 @@
       }
     },
     "Playback actions" : {
+
+    },
+    "Playback cache" : {
 
     },
     "Playback needs attention. Open listening queue." : {
@@ -1478,6 +1642,12 @@
         }
       }
     },
+    "Reader appearance (%@)" : {
+
+    },
+    "Reader appearance: %@" : {
+
+    },
     "Reader text size" : {
 
     },
@@ -1552,6 +1722,12 @@
     "Remove ^[%lld article](inflect: true) from library?" : {
 
     },
+    "Remove ^[%lld PDF](inflect: true)" : {
+
+    },
+    "Remove all" : {
+
+    },
     "Remove from library" : {
 
     },
@@ -1570,7 +1746,16 @@
     "Remove offline audio" : {
 
     },
+    "Remove PDF copies?" : {
+
+    },
+    "Remove PDF for %@" : {
+
+    },
     "Remove selected articles" : {
+
+    },
+    "Removing copies keeps your text, listening progress and offline audio. You can download arXiv PDFs again from Saved in the paper browser." : {
 
     },
     "Reorder or remove upcoming articles" : {
@@ -1619,6 +1804,9 @@
           }
         }
       }
+    },
+    "Save offline" : {
+
     },
     "Save queue audio offline" : {
 
@@ -1670,6 +1858,9 @@
       }
     },
     "Search library" : {
+
+    },
+    "Search papers" : {
 
     },
     "Search titles and sites" : {
@@ -1734,6 +1925,9 @@
     "Show article" : {
 
     },
+    "Show article: %@" : {
+
+    },
     "Show fewer rows" : {
 
     },
@@ -1741,6 +1935,12 @@
 
     },
     "Show playback controls" : {
+
+    },
+    "Show sidebar" : {
+
+    },
+    "Show sidebar (⌘⌥S)" : {
 
     },
     "Skip article" : {
@@ -1771,6 +1971,9 @@
 
     },
     "Sources, filters, and import limits" : {
+
+    },
+    "Speech style" : {
 
     },
     "Speech Style" : {
@@ -1814,6 +2017,9 @@
         }
       }
     },
+    "Stored PDFs" : {
+
+    },
     "Stories" : {
 
     },
@@ -1825,6 +2031,19 @@
     },
     "Submitted within" : {
 
+    },
+    "Summary" : {
+
+    },
+    "Supports two-column papers with selectable text" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "支持带有可选取文本的双栏论文"
+          }
+        }
+      }
     },
     "System" : {
 
@@ -1874,20 +2093,16 @@
         }
       }
     },
-    "Supports two-column papers with selectable text" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "支持带有可选取文本的双栏论文"
-          }
-        }
-      }
-    },
     "The current article stays in your library." : {
 
     },
     "The five latest posts from each blog are ordered by publication date." : {
+
+    },
+    "The library is busy or unavailable. Try again in a moment." : {
+
+    },
+    "The paper has changed on arXiv. Your saved text and listening position are unchanged." : {
 
     },
     "The quick brown fox jumps over the lazy dog." : {
@@ -1903,28 +2118,18 @@
     "The remaining saves are still selected. Try deleting them again." : {
 
     },
+    "This is the last article. Playback stops when it finishes." : {
+
+    },
+    "This PDF exceeds the 64 MB download limit." : {
+
+    },
     "This PDF has no readable text. For a scan, run text recognition first." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "此 PDF 没有可读文本。如果是扫描件，请先进行文字识别。"
-          }
-        }
-      }
-    },
-    "This is the last article. Playback stops when it finishes." : {
-
-    },
-    "This removes %@ of generated audio. Articles will generate audio again when you listen." : {
-
-    },
-    "This will delete %lld cached audio file%@ (%@). Articles will need to regenerate audio on next play." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "This will delete %1$lld cached audio file%2$@ (%3$@). Articles will need to regenerate audio on next play."
           }
         }
       }
@@ -1989,6 +2194,9 @@
 
     },
     "Up next" : {
+
+    },
+    "Up next: %lld" : {
 
     },
     "URL" : {
@@ -2060,8 +2268,21 @@
     "Your next listen starts here" : {
 
     },
+    "Your queue is empty. Select articles in Library to listen continuously." : {
+
+    },
     "Your source applies to browsing and one-tap imports." : {
 
+    },
+    "Your text" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的文字"
+          }
+        }
+      }
     },
     "Zoom in" : {
       "localizations" : {
@@ -2079,16 +2300,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "缩小"
-          }
-        }
-      }
-    },
-    "Your text" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的文字"
           }
         }
       }

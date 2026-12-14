@@ -44,6 +44,25 @@ nonisolated final class AudioDiskCache: @unchecked Sendable {
         return injectedDirectory
     }
 
+    func usage() async -> AudioCacheManager.Usage {
+        let directory = directory
+        return await Task.detached(priority: .utility) { AudioCacheManager.usage(in: directory) }.value
+    }
+
+    /// Serialize deletion with audio writes so an in-flight commit cannot leave an orphan sidecar.
+    func clear() async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            queue.async {
+                continuation.resume(with: Result {
+                    let fm = FileManager.default
+                    for file in try fm.contentsOfDirectory(at: self.directory, includingPropertiesForKeys: nil) {
+                        try fm.removeItem(at: file)
+                    }
+                })
+            }
+        }
+    }
+
     // MARK: - Metadata sidecar
 
     private struct Metadata: Codable {

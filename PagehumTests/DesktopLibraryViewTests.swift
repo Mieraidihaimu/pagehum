@@ -14,13 +14,16 @@ struct DesktopLibraryViewTests {
         let model = ReaderModel(loadModelOnInit: false)
         defer { model.cleanup() }
         let items = (0..<60).map { index in
+            // Old web links collapse into Older articles. arXiv PDFs stay visible at any age.
+            let isPaper = index.isMultiple(of: 2)
             let item = PlaylistItem(
                 title: String(format: "Article %02d: Building reliable applications with long, descriptive titles", index),
-                sourceURL: "https://engineering.example.org/articles/\(index)",
-                sourceType: "url", fullText: "Sample article text.",
+                sourceURL: isPaper ? String(format: "https://arxiv.org/abs/2401.%05d", index + 1)
+                                   : "https://engineering.example.org/articles/\(index)",
+                sourceType: isPaper ? "pdf" : "url", fullText: "Sample article text.",
                 status: index % 3 == 0 ? "inProgress" : index % 3 == 1 ? "queued" : "completed"
             )
-            item.dateAdded = Date().addingTimeInterval(-Double(index) * 86_400)
+            item.dateAdded = Date().addingTimeInterval(-Double(index) * (isPaper ? 86_400 : 3_600))
             item.progressPercent = index % 3 == 0 ? 0.2 : index % 3 == 1 ? 0 : 1
             item.isFavorite = index % 4 == 0
             container.mainContext.insert(item)

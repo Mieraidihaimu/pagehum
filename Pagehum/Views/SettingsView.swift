@@ -6,9 +6,6 @@ struct SettingsView: View {
     @ObservedObject var viewModel: ReaderModel
     var openReader: (() -> Void)? = nil
     var openLibrary: (() -> Void)? = nil
-    @State private var cacheSize = AudioCacheManager.formattedSize()
-    @State private var cacheFileCount = AudioCacheManager.fileCount()
-    @State private var showClearConfirmation = false
 
     var body: some View {
         List {
@@ -161,33 +158,14 @@ struct SettingsView: View {
                 NavigationLink {
                     OfflineAudioListView(viewModel: viewModel, openPlayer: openReader)
                 } label: {
-                    OfflineAudioSettingsLabel()
+                    OfflineAudioSettingsLabel(manager: viewModel.offlineAudio)
                 }
-                LabeledContent("Cached Audio") {
-                    Text(cacheSize)
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-                LabeledContent("Audio Files") {
-                    Text("\(cacheFileCount)")
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-                Button(role: .destructive) {
-                    showClearConfirmation = true
-                } label: {
-                    HStack {
-                        Label("Clear Audio Cache", systemImage: "trash")
-                        Spacer()
-                        if cacheFileCount == 0 {
-                            Text("Empty")
-                                .foregroundStyle(AppTheme.textMuted)
-                        }
-                    }
-                }
-                .disabled(cacheFileCount == 0)
+                PDFStorageRow(viewModel: viewModel)
+                AudioCacheRow()
             } header: {
                 Text("Storage")
             } footer: {
-                Text("Generated audio files are stored locally for offline playback.")
+                Text("Clearing the playback cache keeps your saved offline audio and PDFs.")
             }
             .listRowBackground(AppTheme.surface)
 
@@ -224,21 +202,6 @@ struct SettingsView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.large)
         #endif
-        .onAppear { refreshCacheInfo() }
-        .confirmationDialog("Clear Audio Cache?", isPresented: $showClearConfirmation, titleVisibility: .visible) {
-            Button("Delete All Audio Files", role: .destructive) {
-                try? AudioCacheManager.clearAll()
-                refreshCacheInfo()
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("This will delete \(cacheFileCount) cached audio file\(cacheFileCount == 1 ? "" : "s") (\(cacheSize)). Articles will need to regenerate audio on next play.")
-        }
-    }
-
-    private func refreshCacheInfo() {
-        cacheSize = AudioCacheManager.formattedSize()
-        cacheFileCount = AudioCacheManager.fileCount()
     }
 
     // MARK: - Voice helpers
