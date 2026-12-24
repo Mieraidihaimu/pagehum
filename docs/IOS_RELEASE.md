@@ -82,10 +82,11 @@ shared app-group storage, consistent with [Apple’s app-extension model](https:
 ## TestFlight gates
 
 1. Confirm the App Store Connect app record, production bundle identifiers, developer team,
-   and app group. Existing checked-in identifiers and the shared group are preserved so current
-   installations retain their data. Both targets must use a group authorized for the signing team.
-2. Increment `CURRENT_PROJECT_VERSION` in both app and extension for each upload; keep their
-   `MARKETING_VERSION` values identical. Archive the `Pagehum-iOS` scheme with distribution
+   and app group. Register `com.mieraidihaimu.pagehum`,
+   `com.mieraidihaimu.pagehum.share`, and `group.com.mieraidihaimu.pagehum`. Installations with the
+   earlier test identifiers keep a separate library; move it with Library Backup. Both targets must use a group authorized for the signing team.
+2. Increment `CURRENT_PROJECT_VERSION` for each upload. It and `MARKETING_VERSION` are set once at
+   project level and shared by the app and extension. Archive the `Pagehum-iOS` scheme with distribution
    signing, then validate through Xcode Organizer before uploading.
 3. On a physical iPhone, use a fresh Release installation: verify system voices before download,
    download natural voices, interrupt/retry the download, then synthesize offline. The simulator

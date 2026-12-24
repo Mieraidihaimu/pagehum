@@ -70,7 +70,7 @@ Pagehum is an on-device text-to-speech reader for iOS. It converts web articles,
 ### 7. Share Extension
 
 - Appears in Safari's Share Sheet as "Pagehum"
-- Passes URL to main app via app group (`group.com.test.mier.hello`)
+- Passes URL to main app via app group (`group.com.mieraidihaimu.pagehum`)
 - Opens app and begins loading the shared URL
 
 ## Performance Requirements
@@ -117,9 +117,9 @@ Used by the Share Extension to hand off URLs to the main app.
 
 | Key | Value |
 |-----|-------|
-| Main bundle ID | `com.test.mier.hello` |
-| Share Extension bundle ID | `com.test.mier.hello.PagehumShare` |
-| App Group | `group.com.test.mier.hello` |
+| Main bundle ID | `com.mieraidihaimu.pagehum` |
+| Share Extension bundle ID | `com.mieraidihaimu.pagehum.share` |
+| App Group | `group.com.mieraidihaimu.pagehum` |
 | URL Scheme | `pagehum` |
 | Background Modes | `audio` |
 

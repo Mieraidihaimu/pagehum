@@ -59,7 +59,7 @@ The two historical playback-state failures, `transitionsFromPreparingThroughAudi
 
 ## Compatibility
 
-Pagehum keeps the previous bundle identifiers, shared app group, persistent storage keys, and `speechly://` URL compatibility to preserve existing development installations. For a separately signed device installation, configure a matching app group in the app, share extension, and Swift code, together with your own bundle identifiers.
+The app uses `com.mieraidihaimu.pagehum`, its share extension `com.mieraidihaimu.pagehum.share`, and the iOS app group `group.com.mieraidihaimu.pagehum`. Builds with the earlier test identifiers (including 0.2.0 for Mac) are separate apps with separate libraries: move a library with Library Backup, exporting from the old app and importing into the new one. The 0.2.0 Mac download has no Library Backup; to export its library, first run a build from commit `79319bc`, which has the same bundle identifier and includes it. Persistent storage keys and `speechly://` links are unchanged. For a separately signed device installation, configure a matching app group in the app, share extension, and Swift code, together with your own bundle identifiers.
 
 ## Routine maintenance
 

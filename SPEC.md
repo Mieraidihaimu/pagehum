@@ -22,14 +22,14 @@ Bundled resources (Git LFS):
 ## Targets
 
 ### Pagehum (main)
-- Bundle ID: `com.test.mier.hello` (iphoneos)
+- Bundle ID: `com.mieraidihaimu.pagehum` (iphoneos)
 - Background modes: `audio`
-- App group: `group.com.test.mier.hello`
+- App group: `group.com.mieraidihaimu.pagehum`
 - Deep link scheme: `pagehum://`
-- Entitlements: app sandbox, app group, network client, disable library validation
+- Entitlements: app sandbox, app group (iOS only), network client, disable library validation
 
 ### PagehumShare (Share Extension)
-- Bundle ID: `com.test.mier.hello.PagehumShare`
+- Bundle ID: `com.mieraidihaimu.pagehum.share`
 - Receives URLs shared from Safari/other apps
 - Writes URL to shared `UserDefaults` under key `"SharedURL"`, then opens app via `pagehum://open?url=`
 
