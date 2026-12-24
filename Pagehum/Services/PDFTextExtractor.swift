@@ -24,6 +24,7 @@ nonisolated enum PDFTextExtractor {
         let text: String
         let data: Data
         let spans: [PDFTextSpan]
+        let chapters: [PDFChapter]
     }
 
     private struct Page {
@@ -102,7 +103,78 @@ nonisolated enum PDFTextExtractor {
             }
         }
         guard !text.isEmpty else { throw ImportError.noText }
-        return Extraction(text: text, data: data, spans: spans)
+        return Extraction(text: text, data: data, spans: spans,
+                          chapters: chapters(in: document, spans: spans, textLength: offset))
+    }
+
+    static func chapters(in document: PDFDocument, spans: [PDFTextSpan], textLength: Int) -> [PDFChapter] {
+        guard let root = document.outlineRoot, root.numberOfChildren > 0, !spans.isEmpty else { return [] }
+        let spansByPage = Dictionary(grouping: spans, by: \.page)
+        var anchors: [(title: String, page: Int, depth: Int, offset: Int)] = []
+        var positionsByPage: [Int: [(offset: Int, bounds: CGRect)]] = [:]
+
+        func append(_ entry: PDFOutline, depth: Int) -> Bool {
+            let destination = entry.destination ?? (entry.action as? PDFActionGoTo)?.destination
+            guard let title = entry.label?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty,
+                  let destination, let page = destination.page else { return false }
+            let index = document.index(for: page)
+            guard (0..<document.pageCount).contains(index) else { return false }
+            let point = destination.point
+            let offset: Int
+            if let pageSpans = spansByPage[index], let first = pageSpans.first {
+                if page.bounds(for: .cropBox).insetBy(dx: -1, dy: -1).contains(point) {
+                    let positions = positionsByPage[index] ?? autoreleasepool {
+                        let characters = 0..<page.numberOfCharacters
+                        return pageSpans.compactMap { span -> (offset: Int, bounds: CGRect)? in
+                            guard characters.contains(span.pageStart) else { return nil }
+                            let bounds = page.characterBounds(at: span.pageStart)
+                            return bounds.isEmpty || bounds.isInfinite ? nil : (span.textStart, bounds)
+                        }
+                    }
+                    positionsByPage[index] = positions
+                    offset = positions.min {
+                        distance(from: point, to: $0.bounds) < distance(from: point, to: $1.bounds)
+                    }?.offset ?? first.textStart
+                } else {
+                    offset = first.textStart
+                }
+            } else {
+                guard let next = spans.first(where: { $0.page > index }) else { return false }
+                offset = next.textStart
+            }
+            guard (0..<textLength).contains(offset) else { return false }
+            anchors.append((title, index, depth, offset))
+            return true
+        }
+
+        // Walk the bookmarks in their published order. An untargeted bookmark can still
+        // contain playable children, which take its place in the chapter list.
+        var pending: [(parent: PDFOutline, nextChild: Int, depth: Int)] = [(root, 0, 0)]
+        while let frame = pending.popLast() {
+            guard frame.nextChild < frame.parent.numberOfChildren else { continue }
+            pending.append((frame.parent, frame.nextChild + 1, frame.depth))
+            guard let entry = frame.parent.child(at: frame.nextChild) else { continue }
+            let hasAnchor = append(entry, depth: frame.depth)
+            pending.append((entry, 0, frame.depth + (hasAnchor ? 1 : 0)))
+        }
+
+        // A parent's progress includes its subsections, up to the next sibling or ancestor.
+        var endByDepth: [Int: Int] = [:]
+        var chapters: [PDFChapter] = []
+        for anchor in anchors.reversed() {
+            let end = (0...anchor.depth).compactMap { endByDepth[$0] }
+                .filter { $0 > anchor.offset }.min() ?? textLength
+            chapters.append(PDFChapter(title: anchor.title, page: anchor.page, depth: anchor.depth,
+                                       textRange: anchor.offset..<end))
+            endByDepth[anchor.depth] = anchor.offset
+        }
+        return chapters.reversed()
+    }
+
+    private static func distance(from point: CGPoint, to bounds: CGRect) -> CGFloat {
+        let x = max(bounds.minX - point.x, point.x - bounds.maxX, 0)
+        let y = max(bounds.minY - point.y, point.y - bounds.maxY, 0)
+        return x * x + y * y
     }
 
     private static func readPage(_ page: PDFPage) -> Page {

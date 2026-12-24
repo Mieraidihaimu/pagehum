@@ -18,7 +18,7 @@ struct DiscoveryLinks: View {
                     .foregroundStyle(AppTheme.textSecondary)
                     .padding(.horizontal, 4)
             }
-            link("Browse arXiv papers", subtitle: Text("Daily picks and research classics"), icon: "doc.text.magnifyingglass") {
+            link("Browse arXiv papers", subtitle: Text("Monthly picks and research classics"), icon: "doc.text.magnifyingglass") {
                 showPapers = true
             }
         }

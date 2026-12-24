@@ -103,12 +103,29 @@ struct ReaderDocumentBlockIndex: Codable, Equatable, Sendable {
     let blocks: [ReaderDocumentBlock]
 }
 
+/// One uninterrupted run of characters in both the reflowed document and a PDF page.
+/// The page ranges can run backwards in the file when the publisher interleaves columns.
+nonisolated struct PDFTextSpan: Codable, Equatable, Sendable {
+    let page: Int
+    let pageStart: Int
+    let textStart: Int
+    var length: Int
+}
+
+nonisolated struct PDFChapter: Codable, Equatable, Sendable {
+    let title: String
+    let page: Int
+    let depth: Int
+    let textRange: Range<Int>
+}
+
 struct ReaderDocument: Codable, Equatable, Sendable {
     let manifest: ReaderDocumentManifest
     let articleHTML: String
     let plainText: String
     let blockIndex: ReaderDocumentBlockIndex
     var pdfSpans: [PDFTextSpan]?
+    var pdfChapters: [PDFChapter]?
 
     var blocks: [ReaderDocumentBlock] { blockIndex.blocks }
 

@@ -1,20 +1,12 @@
 import Foundation
 import PDFKit
 
-/// One uninterrupted run of characters in both the reflowed article and a PDF page.
-/// The page ranges can run backwards in the file when the publisher interleaves columns.
-nonisolated struct PDFTextSpan: Codable, Equatable, Sendable {
-    let page: Int
-    let pageStart: Int
-    let textStart: Int
-    var length: Int
-}
-
 /// The immutable bytes come from the library. Only create a PDFKit document when displayed.
 final class PDFOriginal {
     let data: Data
     let spans: [PDFTextSpan]
     lazy var document = PDFDocument(data: data)
+    private lazy var spansByPage = Dictionary(grouping: spans, by: \.page)
 
     init(data: Data, spans: [PDFTextSpan]) {
         self.data = data
@@ -53,8 +45,8 @@ final class PDFOriginal {
               word.numberOfTextRanges(on: page) > 0 else { return nil }
         let index = document.index(for: page)
         let start = word.range(at: 0, on: page).location
-        guard let span = spans.first(where: {
-            $0.page == index && start >= $0.pageStart && start < $0.pageStart + $0.length
+        guard let span = spansByPage[index]?.first(where: {
+            start >= $0.pageStart && start < $0.pageStart + $0.length
         }) else { return nil }
         return span.textStart + (start - span.pageStart)
     }

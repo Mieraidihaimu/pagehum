@@ -25,6 +25,7 @@ final class PlaylistItem {
     var isFavorite: Bool = false
     @Attribute(.externalStorage) var readerDocumentData: Data? = nil
     @Attribute(.externalStorage) var originalPDFData: Data? = nil
+    var pdfListeningData: Data? = nil
 
     var librarySource: String {
         if let sourceURL, let host = URL(string: sourceURL)?.host() { return host }

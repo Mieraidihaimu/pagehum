@@ -44,6 +44,9 @@ struct PDFReaderView<Transcript: View>: View {
                             .help("Zoom in")
                         #endif
                     }
+                    if !viewModel.pdfChapters.isEmpty {
+                        PDFChapterButton(viewModel: viewModel)
+                    }
                     Toggle("Follow playback", systemImage: viewModel.followPDF ? "location.fill" : "location", isOn: $viewModel.followPDF)
                         .toggleStyle(.button)
                         .tint(AppTheme.accentPrimary)
@@ -76,6 +79,113 @@ struct PDFReaderView<Transcript: View>: View {
             let index = document.index(for: page)
             if index != NSNotFound { pageNumber = index + 1 }
         }
+        .onChange(of: viewModel.pdfChapterJump) {
+            guard let view = viewport.view, let range = viewModel.currentSentenceRange,
+                  let selection = original.selections(for: range).first, let page = selection.pages.first else { return }
+            view.go(to: selection.bounds(for: page).insetBy(dx: -4, dy: -24), on: page)
+        }
+    }
+}
+
+struct PDFChapterButton: View {
+    @ObservedObject var viewModel: ReaderModel
+    @State private var isPresented = false
+    @State private var expanded: Set<Int> = []
+    @State private var search = ""
+
+    private var chapters: [PDFChapter] { viewModel.pdfChapters }
+    private var query: String { search.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private var visibleIndices: [Int] {
+        if !query.isEmpty {
+            return chapters.indices.filter { chapters[$0].title.localizedStandardContains(query) }
+        }
+        var collapsedDepth: Int?
+        return chapters.indices.filter { index in
+            let depth = chapters[index].depth
+            if let collapsedDepth, depth > collapsedDepth { return false }
+            collapsedDepth = expanded.contains(index) ? nil : depth
+            return true
+        }
+    }
+
+    var body: some View {
+        Button("Chapters", systemImage: "list.bullet.indent") {
+            search = ""
+            isPresented = true
+        }
+        .help("Chapters")
+        .sheet(isPresented: $isPresented) {
+            NavigationStack {
+                let indices = visibleIndices
+                List(indices, id: \.self) { index in
+                    chapterRow(at: index)
+                }
+                .overlay {
+                    if indices.isEmpty {
+                        ContentUnavailableView.search(text: search)
+                    }
+                }
+                .navigationTitle("Chapters")
+                .searchable(text: $search, prompt: "Find a chapter")
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { isPresented = false }
+                    }
+                }
+            }
+            #if os(macOS)
+            .frame(minWidth: 440, minHeight: 480)
+            #endif
+        }
+        .onChange(of: viewModel.currentPlaylistItemID) { expanded.removeAll() }
+    }
+
+    private func chapterRow(at index: Int) -> some View {
+        let chapter = chapters[index]
+        let progress = viewModel.listeningProgress(in: chapter)
+        let percentage = progress.formatted(.percent.precision(.fractionLength(0)).rounded(rule: .down))
+        let hasChildren = chapters.indices.contains(index + 1) && chapters[index + 1].depth > chapter.depth
+        return HStack(spacing: 8) {
+            if hasChildren && query.isEmpty {
+                let isExpanded = expanded.contains(index)
+                Button {
+                    if isExpanded { expanded.remove(index) }
+                    else { expanded.insert(index) }
+                } label: {
+                    Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .frame(width: 30, height: 36)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(isExpanded ? "Hide subsections" : "Show subsections")
+            }
+            Button {
+                viewModel.jumpToPDFChapter(chapter)
+                isPresented = false
+            } label: {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(chapter.title)
+                            .font(.body)
+                        Text("Page \(chapter.page + 1)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 4)
+                    Text(percentage)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel("\(percentage) listened")
+                }
+                .frame(minHeight: 40)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(viewModel.isLoading || viewModel.isPreparing)
+        }
+        .padding(.leading, query.isEmpty ? CGFloat(min(chapter.depth, 4)) * 12 : 0)
     }
 }
 

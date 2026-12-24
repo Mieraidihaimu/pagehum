@@ -85,6 +85,16 @@
         }
       }
     },
+    "%@ listened" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已听 %@"
+          }
+        }
+      }
+    },
     "%@ points · %@ comments" : {
       "localizations" : {
         "en" : {
@@ -541,6 +551,16 @@
         }
       }
     },
+    "Chapters" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "章节"
+          }
+        }
+      }
+    },
     "Choose articles in Library and add them to your queue." : {
 
     },
@@ -703,12 +723,6 @@
 
     },
     "Daily Activity" : {
-
-    },
-    "Daily papers are unavailable. Try again or browse Classics." : {
-
-    },
-    "Daily picks and research classics" : {
 
     },
     "Dark" : {
@@ -881,6 +895,16 @@
     "Finished" : {
 
     },
+    "Find a chapter" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索章节"
+          }
+        }
+      }
+    },
     "Fit page" : {
       "localizations" : {
         "zh-Hans" : {
@@ -938,6 +962,16 @@
     "Hacker News" : {
 
     },
+    "Hide subsections" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起小节"
+          }
+        }
+      }
+    },
     "Hide sidebar" : {
 
     },
@@ -958,7 +992,7 @@
         }
       }
     },
-    "Hugging Face Daily Papers" : {
+    "Hugging Face Monthly Papers" : {
 
     },
     "iCloud Drive" : {
@@ -1215,6 +1249,12 @@
     "Minimum points" : {
 
     },
+    "Monthly papers are unavailable. Try again or browse Classics." : {
+
+    },
+    "Monthly picks and research classics" : {
+
+    },
     "More" : {
 
     },
@@ -1429,6 +1469,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "原始 PDF"
+          }
+        }
+      }
+    },
+    "Page %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 页"
           }
         }
       }
@@ -1936,6 +1986,16 @@
     },
     "Show playback controls" : {
 
+    },
+    "Show subsections" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展开小节"
+          }
+        }
+      }
     },
     "Show sidebar" : {
 

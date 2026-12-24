@@ -109,6 +109,47 @@ struct PDFTextExtractorTests {
     }
 
     @Test
+    func mapsNestedBookmarksAndDistinguishesDestinationsOnTheSamePage() throws {
+        let url = try makePDF([[
+            ("First chapter", 55, 700),
+            ("Opening sentence.", 55, 665),
+            ("Nested section", 55, 600),
+            ("Another sentence.", 55, 565),
+            ("Second chapter", 55, 490),
+            ("Last sentence.", 55, 455)
+        ]])
+        defer { try? FileManager.default.removeItem(at: url) }
+        let extracted = try PDFTextExtractor.extractDocument(from: url)
+        let pdf = try #require(PDFDocument(url: url))
+        let page = try #require(pdf.page(at: 0))
+        let root = PDFOutline()
+        let first = PDFOutline()
+        first.label = "First chapter"
+        first.destination = PDFDestination(page: page, at: CGPoint(x: 55, y: 711))
+        let nested = PDFOutline()
+        nested.label = "Nested section"
+        nested.destination = PDFDestination(page: page, at: CGPoint(x: 55, y: 611))
+        first.insertChild(nested, at: 0)
+        root.insertChild(first, at: 0)
+        let last = PDFOutline()
+        last.label = "Second chapter"
+        last.destination = PDFDestination(page: page, at: CGPoint(x: 55, y: 501))
+        root.insertChild(last, at: 1)
+        pdf.outlineRoot = root
+
+        let chapters = PDFTextExtractor.chapters(in: pdf, spans: extracted.spans,
+                                                 textLength: extracted.text.utf16.count)
+        try #require(chapters.count == 3)
+        #expect(chapters.map(\.title) == ["First chapter", "Nested section", "Second chapter"])
+        #expect(chapters.map(\.depth) == [0, 1, 0])
+        #expect(chapters.map(\.page) == [0, 0, 0])
+        let text = extracted.text as NSString
+        #expect(chapters.map(\.textRange.lowerBound) == chapters.map { text.range(of: $0.title).location })
+        #expect(chapters[0].textRange.upperBound == chapters[2].textRange.lowerBound)
+        #expect(chapters[1].textRange.upperBound == chapters[2].textRange.lowerBound)
+    }
+
+    @Test
     func emptyPDFDoesNotCreateAnUnplayableItem() throws {
         let url = try makePDF([[], [("2", 300, 35)]])
         defer { try? FileManager.default.removeItem(at: url) }

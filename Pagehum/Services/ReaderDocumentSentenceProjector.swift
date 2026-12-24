@@ -69,15 +69,10 @@ enum ReaderDocumentSentenceProjector {
                 tableBlocks[baseIndex + innerIndex] = block
             }
 
-            for (innerIndex, sentence) in segmented.sentences.enumerated() {
-                let globalIndex = baseIndex + innerIndex
-                if codeBlocks[globalIndex] == nil && tableBlocks[globalIndex] == nil {
-                    if mode != .verbatim {
-                        let mapping = AudioCleanFilter.cleanForSpeech(sentence)
-                        if !mapping.shifts.isEmpty {
-                            spokenTextMappings[globalIndex] = mapping
-                        }
-                    }
+            if mode != .verbatim {
+                for (innerIndex, mapping) in segmented.spokenTextMappings
+                    where segmented.codeBlocks[innerIndex] == nil && segmented.tableBlocks[innerIndex] == nil {
+                    spokenTextMappings[baseIndex + innerIndex] = mapping
                 }
             }
 

@@ -57,6 +57,8 @@ final class GaplessSentenceScheduler {
     /// Passing `SentenceAudio` (an app-module type) keeps the scheduler free of any Kokoro/MLX
     /// dependency, so it stays unit-testable off-device.
     var onSentenceStarted: ((Int, SentenceAudio) -> Void)?
+    /// Fired only for audio that reached the end of its buffer in the active session.
+    var onSentenceCompleted: ((Int) -> Void)?
 
     /// Fired exactly once when the last schedulable sentence has finished playing.
     var onFinished: (() -> Void)?
@@ -138,8 +140,8 @@ final class GaplessSentenceScheduler {
     /// Stop playback, flush scheduled buffers, and clear all state.
     func stop() {
         isActive = false
-        player.stop()
         reset()
+        player.stop()
     }
 
     /// Called by the generation pipeline whenever a sentence becomes `ready` or `skipped`, so a
@@ -227,7 +229,7 @@ final class GaplessSentenceScheduler {
 
     /// Invoked (on the main thread) when a scheduled buffer finishes playing.
     private func handleCompletion(of index: Int) {
-        guard isActive else { return }   // ignore late completions after stop()
+        guard isActive, audioByIndex[index] != nil else { return }
 
         // Completions arrive in schedule order, so the finished buffer is normally the head.
         if inFlight.first == index {
@@ -237,6 +239,7 @@ final class GaplessSentenceScheduler {
         }
         audioByIndex[index] = nil
 
+        onSentenceCompleted?(index)
         refill()
         syncAudibleHead()
     }
