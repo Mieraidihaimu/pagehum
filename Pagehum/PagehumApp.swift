@@ -14,6 +14,10 @@ struct PagehumApp: App {
     @State private var importingSharedURL = false
     @State private var sharedImportFailed = false
 
+    init() {
+        CrashDiagnostics.shared.start()
+    }
+
     var body: some Scene {
         WindowGroup {
             if let modelContainer = library.container {

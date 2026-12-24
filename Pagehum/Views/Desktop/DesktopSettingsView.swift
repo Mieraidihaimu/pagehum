@@ -9,6 +9,7 @@ struct DesktopSettingsView: View {
     var openOfflineAudio: () -> Void
     var openReader: () -> Void
     @State private var showLibraryBackup = false
+    @State private var showHelpAndPrivacy = false
 
     var body: some View {
         DesktopPage(width: 660) {
@@ -113,6 +114,13 @@ struct DesktopSettingsView: View {
                 }
             }
 
+            sectionTitle("Help")
+            settingsGroup {
+                SettingsNavRow(trailingIcon: "arrow.up.right.square", action: { showHelpAndPrivacy = true }) {
+                    Label("Help & privacy", systemImage: "questionmark.circle")
+                }
+            }
+
             settingsGroup {
                 DisclosureGroup("About Pagehum") {
                     VStack(spacing: 12) {
@@ -134,6 +142,18 @@ struct DesktopSettingsView: View {
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Done") { showLibraryBackup = false }
+                                .keyboardShortcut(.cancelAction)
+                        }
+                    }
+            }
+            .frame(minWidth: 540, idealWidth: 580, minHeight: 520, idealHeight: 560)
+        }
+        .sheet(isPresented: $showHelpAndPrivacy) {
+            NavigationStack {
+                HelpAndPrivacyView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { showHelpAndPrivacy = false }
                                 .keyboardShortcut(.cancelAction)
                         }
                     }

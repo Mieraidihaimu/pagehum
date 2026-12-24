@@ -178,6 +178,15 @@ struct SettingsView: View {
             }
             .listRowBackground(AppTheme.surface)
 
+            Section("Help") {
+                NavigationLink {
+                    HelpAndPrivacyView()
+                } label: {
+                    Label("Help & Privacy", systemImage: "questionmark.circle")
+                }
+            }
+            .listRowBackground(AppTheme.surface)
+
             Section {
                 LabeledContent("Version") {
                     Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")

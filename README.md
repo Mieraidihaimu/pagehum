@@ -174,7 +174,7 @@ Article URL / PDF / text           Text / file / stdin / URL
 
 ## Contributing
 
-Bug reports, reader improvements, accessibility work, and reproducible playback fixes are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), or [open an issue](https://github.com/Mieraidihaimu/pagehum/issues) describing what you tried and what happened.
+Bug reports, reader improvements, accessibility work, and reproducible playback fixes are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), or [open an issue](https://github.com/Mieraidihaimu/pagehum/issues) describing what you tried and what happened. See [SUPPORT.md](SUPPORT.md) for help and [PRIVACY.md](PRIVACY.md) for how Pagehum handles your data.
 
 If Pagehum helps you get through your reading list, a star helps others discover it.
 
