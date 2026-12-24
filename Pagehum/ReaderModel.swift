@@ -471,16 +471,17 @@ final class ReaderModel: ObservableObject {
 
     // MARK: - Shared URL from Extension
 
+    nonisolated static let appGroupID = "group.com.mieraidihaimu.pagehum"
     private let sharedURLKey = "SharedURL"
     @Published var pendingSharedURL: String?
 
-    func checkForSharedURL(from defaults: UserDefaults? = UserDefaults(suiteName: "group.com.test.mier.hello")) {
+    func checkForSharedURL(from defaults: UserDefaults? = UserDefaults(suiteName: ReaderModel.appGroupID)) {
         if let url = defaults?.string(forKey: sharedURLKey), !url.isEmpty {
             pendingSharedURL = url
         }
     }
 
-    func discardPendingSharedURL(from defaults: UserDefaults? = UserDefaults(suiteName: "group.com.test.mier.hello")) {
+    func discardPendingSharedURL(from defaults: UserDefaults? = UserDefaults(suiteName: ReaderModel.appGroupID)) {
         if let pendingSharedURL, defaults?.string(forKey: sharedURLKey) == pendingSharedURL {
             defaults?.removeObject(forKey: sharedURLKey)
         }
@@ -499,7 +500,7 @@ final class ReaderModel: ObservableObject {
         pendingSharedURL = urlParam
     }
 
-    func loadPendingSharedURL(from defaults: UserDefaults? = UserDefaults(suiteName: "group.com.test.mier.hello")) async {
+    func loadPendingSharedURL(from defaults: UserDefaults? = UserDefaults(suiteName: ReaderModel.appGroupID)) async {
         guard !isImportBusy, let value = pendingSharedURL else { return }
         errorMessage = nil
         guard let url = URL(string: value),

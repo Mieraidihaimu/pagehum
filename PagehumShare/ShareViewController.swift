@@ -3,7 +3,7 @@ import UIKit
 import UniformTypeIdentifiers
 
 final class ShareViewController: UIViewController {
-    private let appGroupID = "group.com.test.mier.hello"
+    private let appGroupID = "group.com.mieraidihaimu.pagehum"
     private let sharedURLKey = "SharedURL"
     private var didHandleContent = false
 

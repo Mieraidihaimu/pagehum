@@ -59,11 +59,11 @@ To guarantee uninterrupted playback and prevent OS termination when backgrounded
 ### Share Extension
 
 `PagehumShare` is a Share Extension target. When a user shares a URL from Safari, the extension:
-1. Writes the URL to `UserDefaults(suiteName: "group.com.test.mier.hello")` under key `"SharedURL"`
+1. Writes the URL to `UserDefaults(suiteName: "group.com.mieraidihaimu.pagehum")` under key `"SharedURL"`
 2. Confirms the link was saved using extension-safe UI; the user opens Pagehum.
 3. The main app reads the shared URL on launch/foreground via `checkForSharedURL()` / `loadPendingSharedURL()`, deduplicates it, and only clears the handoff after a successful save. Failed links can be retried or discarded. Current and legacy deep links remain supported.
 
-The app group ID `group.com.test.mier.hello` must match in the app’s `Pagehum-iOS.entitlements` and the extension’s entitlements. `Pagehum.entitlements` is used for macOS. See `docs/IOS_RELEASE.md` for release verification.
+The app group ID `group.com.mieraidihaimu.pagehum` must match in the app’s `Pagehum-iOS.entitlements` and the extension’s entitlements. `Pagehum.entitlements` is used for macOS and has no app group, because the Mac app has no share extension. See `docs/IOS_RELEASE.md` for release verification.
 
 ### Persistence
 
@@ -82,7 +82,7 @@ The app group ID `group.com.test.mier.hello` must match in the app’s `Pagehum-
 - **Pipeline loops must yield** — The generation loop in `startPipeline` runs on `@MainActor`. Add `await Task.yield()` in tight loops (e.g., cache-hit iteration) to avoid starving the UI, especially WKWebView.
 - **JS injection in WebReaderView** always uses `JSONSerialization` to encode sentence strings before passing to JavaScript — never manual string interpolation.
 - **WebViewContainer must be lightweight** — only pass the current sentence string, not the full `sentences` array. Passing large arrays causes expensive SwiftUI diffing on every `@Published` change.
-- **Bundle IDs**: The main app uses `com.test.mier.hello` (iphoneos) and the Share Extension must use a child bundle ID of the same prefix.
+- **Bundle IDs**: The main app uses `com.mieraidihaimu.pagehum` on iOS and macOS and the Share Extension must use a child bundle ID of the same prefix.
 
 ## File Map
 
