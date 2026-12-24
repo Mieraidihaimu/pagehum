@@ -109,6 +109,8 @@ nonisolated struct ModelStore: Sendable {
             } catch {
                 try Task.checkCancellation()
                 failure = error
+                // Free the rejected copy's space before downloading another.
+                try? FileManager.default.removeItem(at: partial)
             }
         }
         throw failure
