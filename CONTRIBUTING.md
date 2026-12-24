@@ -27,6 +27,7 @@ Choose the additional checks that exercise the behavior you changed:
 | Change | Additional verification |
 | --- | --- |
 | App, share extension, playback, or persistence | `./scripts/verify-ios.sh`; physical-device checks for GPU/background behavior |
+| Mac app, entitlements, or Mac packaging | `./scripts/verify-macos.sh` |
 | CLI, model lookup, or bundled resources | Build CLI, run `scripts/test-cli.py`, then verify synthesis from a relocated CLI directory |
 | Archive validation rules | Add positive/negative cases in `scripts/tests/test_verify_ios_archive.py`; run `./scripts/verify-ios.sh` against a real archive |
 | Workflow or dependency configuration | Review workflow triggers/permissions and check the resulting GitHub Actions runs |
@@ -36,13 +37,8 @@ unsigned Release archive, using the pinned dependency lockfile. It needs Xcode 2
 installed iPhone simulator and Metal toolchain. It does not need downloaded voice models.
 See [the iPhone release runbook](docs/IOS_RELEASE.md) for artifacts, overrides, and device checks.
 
-Run the Mac tests (local ad-hoc signing omits development-only entitlements). The launch machine currently stalls before executing the app tests; see [release notes](docs/RELEASE_NOTES.md) for that limitation:
-
-```sh
-xcodebuild -project Pagehum.xcodeproj -scheme Pagehum-macOS \
-  -destination 'platform=macOS,arch=arm64' test \
-  CODE_SIGN_IDENTITY=- CODE_SIGN_ENTITLEMENTS= DEVELOPMENT_TEAM=
-```
+For the Mac app, run `./scripts/verify-macos.sh`. It runs the Mac tests and checks an ad hoc signed
+Release archive, without voice models. See [the Mac release runbook](docs/MAC_RELEASE.md).
 
 The test scheme sets `KOKORO_SKIP_MODEL_LOADING=1` for tests that do not need real synthesis. CLI verification exercises real synthesis and requires GPU and WebKit access in a logged-in Mac session:
 

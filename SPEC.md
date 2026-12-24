@@ -26,7 +26,7 @@ Bundled resources (Git LFS):
 - Background modes: `audio`
 - App group: `group.com.mieraidihaimu.pagehum`
 - Deep link scheme: `pagehum://`
-- Entitlements: app sandbox, app group (iOS only), network client, disable library validation
+- Entitlements: app sandbox, app group (iOS only), network client
 
 ### PagehumShare (Share Extension)
 - Bundle ID: `com.mieraidihaimu.pagehum.share`
