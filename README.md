@@ -79,7 +79,7 @@ MLX speech generation does not run in the iOS Simulator; there the app falls bac
    ./scripts/download-models.sh
    ```
 
-   The script downloads about **342 MB** from a pinned upstream revision, verifies SHA-256 checksums, and saves `kokoro-v1_0.safetensors` and `voices.npz` in `Resources/`. Debug app builds and the CLI package use those files. If Xcode reports a missing model resource, rerun the script from the checkout you are building. It reuses files that pass verification.
+   The script downloads about **342 MB** from this repository's `kokoro-v1.0` release, or from a pinned upstream revision if that is unavailable. It verifies SHA-256 checksums and saves `kokoro-v1_0.safetensors` and `voices.npz` in `Resources/`. Debug app builds and the CLI package use those files. If Xcode reports a missing model resource, rerun the script from the checkout you are building. It reuses files that pass verification.
 
 3. Open the project in Xcode.
 
