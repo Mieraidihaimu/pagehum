@@ -6,7 +6,7 @@ Pagehum is a reading and listening app for iPhone and Mac. It has no accounts, a
 
 ## What stays on your device
 
-- Your library: saved links, the text of articles and PDFs, pasted text, favorites and reading position.
+- Your library: saved links, article text, imported PDFs and their text, pasted text, favorites and reading position.
 - Listening history, settings, and audio that Pagehum generates or saves for offline use. Speech is generated on your device.
 - Links you share to Pagehum from other apps, until they are imported or discarded.
 - Cookies and other data that websites store when you open them in the web reader.
@@ -31,7 +31,7 @@ If you share analytics with app developers in your Apple device settings, Apple 
 
 ## Deleting your data
 
-You can delete articles, saved audio and crash reports in the app. Deleting Pagehum from an iPhone removes its data from that iPhone. On a Mac, moving the app to the Trash can leave its data behind in `~/Library/Containers/com.mieraidihaimu.pagehum`, which you can delete too.
+You can delete articles, stored PDFs, saved audio and crash reports in the app. Deleting Pagehum from an iPhone removes its data from that iPhone. On a Mac, moving the app to the Trash can leave its data behind in `~/Library/Containers/com.mieraidihaimu.pagehum`, which you can delete too.
 
 ## Changes and contact
 
