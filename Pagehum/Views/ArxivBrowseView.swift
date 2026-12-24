@@ -16,7 +16,8 @@ struct ArxivBrowseView: View {
     private var downloaded: [PlaylistItem]
     @State private var collection = Collection.top
     @State private var query = ""
-    @State private var daily: [ArxivPaper] = []
+    @State private var topPapers: [ArxivPaper] = []
+    @State private var month = ArxivPapers.month()
     @State private var loading = false
     @State private var refresh = 0
     @State private var feedError: String?
@@ -31,8 +32,15 @@ struct ArxivBrowseView: View {
                 loading = true
                 feedError = nil
                 defer { loading = false }
-                do { daily = try await ArxivPapers.daily() }
-                catch { if !Task.isCancelled { feedError = error.localizedDescription } }
+                let requestedMonth = ArxivPapers.month()
+                do {
+                    let papers = try await ArxivPapers.monthly(for: requestedMonth)
+                    guard !Task.isCancelled else { return }
+                    topPapers = papers
+                    month = requestedMonth
+                } catch {
+                    if !Task.isCancelled { feedError = error.localizedDescription }
+                }
             }
             .task(id: opening?.id) {
                 guard let opening else { return }
@@ -130,7 +138,7 @@ struct ArxivBrowseView: View {
         switch collection {
         case .top:
             HStack {
-                Link("Hugging Face Daily Papers", destination: ArxivPapers.communityURL)
+                Link("Hugging Face Monthly Papers", destination: ArxivPapers.communityURL(for: month))
                 Text("· Most upvotes first")
                 if loading { ProgressView().controlSize(.small) }
             }
@@ -141,7 +149,7 @@ struct ArxivBrowseView: View {
 
     private var collectionPapers: [ArxivPaper] {
         switch collection {
-        case .top: daily
+        case .top: topPapers
         case .classics: ArxivPaper.classics
         case .saved: items.compactMap(\.arxivPaper)
         }
@@ -149,14 +157,14 @@ struct ArxivBrowseView: View {
 
     @ViewBuilder private var results: some View {
         let papers = collectionPapers.filter { $0.matches(query) }
-        if collection == .top, let feedError, daily.isEmpty {
+        if collection == .top, let feedError, topPapers.isEmpty {
             ContentUnavailableView {
                 Label("Couldn’t load papers", systemImage: "exclamationmark.triangle")
             } description: { Text(feedError) } actions: {
                 Button("Retry") { refresh += 1 }
                 Button("Browse classics") { collection = .classics }
             }
-        } else if collection == .top && loading && daily.isEmpty {
+        } else if collection == .top && loading && topPapers.isEmpty {
             ProgressView("Loading papers…").frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if papers.isEmpty {
             if collection == .saved && collectionPapers.isEmpty {

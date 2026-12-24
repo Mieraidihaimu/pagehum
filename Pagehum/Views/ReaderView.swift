@@ -25,6 +25,17 @@ struct ReaderView: View {
                 if let original = viewModel.content?.originalPDF, original.document != nil {
                     PDFReaderView(viewModel: viewModel, original: original) { transcript }
                         .id(ObjectIdentifier(original))
+                } else if !viewModel.pdfChapters.isEmpty {
+                    VStack(spacing: 0) {
+                        HStack {
+                            Spacer()
+                            PDFChapterButton(viewModel: viewModel)
+                        }
+                        .padding(12)
+                        .background(AppTheme.canvas)
+                        Divider()
+                        transcript
+                    }
                 } else {
                     transcript
                 }
@@ -78,7 +89,7 @@ struct ReaderView: View {
                         .padding(.horizontal, 8)
                         .padding(.bottom, 12)
                     }
-                    ForEach(Array(viewModel.sentences.enumerated()), id: \.offset) { index, sentence in
+                    ForEach(viewModel.sentences.indices, id: \.self) { index in
                         // Code blocks occupy a sentence slot but render as a code card —
                         // playback only speaks their announcement. See ArticleSegmenter.
                         if let block = viewModel.codeBlock(at: index) {
@@ -103,7 +114,7 @@ struct ReaderView: View {
                             .id(index)
                         } else {
                             SentenceView(
-                                sentence: sentence,
+                                sentence: viewModel.sentences[index],
                                 index: index,
                                 currentIndex: viewModel.currentSentenceIndex,
                                 isPlaying: viewModel.isPlaying,
@@ -135,6 +146,9 @@ struct ReaderView: View {
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.5)) {
                     proxy.scrollTo(newIndex, anchor: .center)
                 }
+            }
+            .onChange(of: viewModel.pdfChapterJump) {
+                proxy.scrollTo(viewModel.currentSentenceIndex, anchor: .center)
             }
             .onChange(of: viewModel.readerAutoScroll) { _, enabled in
                 guard enabled else { return }

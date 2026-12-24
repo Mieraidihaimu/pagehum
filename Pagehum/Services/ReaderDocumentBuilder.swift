@@ -112,20 +112,26 @@ enum ReaderDocumentBuilder {
     ) -> ReaderDocument {
         var plainText = ""
         var blocks: [ReaderDocumentBlock] = []
+        var offset = 0
+        let separatorLength = blockSeparator.utf16.count
 
         for (index, projectedBlock) in projectedBlocks.enumerated() {
-            if index > 0 { plainText += blockSeparator }
-            let location = plainText.utf16.count
+            if index > 0 {
+                plainText += blockSeparator
+                offset += separatorLength
+            }
+            let length = projectedBlock.text.utf16.count
             plainText += projectedBlock.text
             blocks.append(ReaderDocumentBlock(
                 id: projectedBlock.id,
                 kind: projectedBlock.kind,
                 isSpeakable: projectedBlock.isSpeakable,
                 rangeUTF16: ReaderDocumentUTF16Range(
-                    location: location,
-                    length: projectedBlock.text.utf16.count
+                    location: offset,
+                    length: length
                 )
             ))
+            offset += length
         }
 
         let contentHash = SHA256.hash(

@@ -23,10 +23,16 @@ nonisolated struct LibraryBackup: Codable, Sendable {
         var playbackTextOffset: Int?
         var status: String
         var isFavorite: Bool
+        var pdfChapters: [PDFChapter]? = nil
+        var listenedPDFRanges: [Range<Int>]? = nil
 
         /// Match across installations without changing the existing SwiftData schema.
         /// Different versions of an article's text stay separate so offsets remain valid.
         var identity: String {
+            Self.identity(sourceType: sourceType, sourceURL: sourceURL, fullText: fullText)
+        }
+
+        static func identity(sourceType: String, sourceURL: String?, fullText: String) -> String {
             let fields: [String?] = [sourceType, sourceURL, fullText]
             let data = try! JSONEncoder().encode(fields)
             return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
@@ -94,6 +100,18 @@ nonisolated struct LibraryBackup: Codable, Sendable {
             else { throw BackupError.invalidFile }
             if let offset = article.playbackTextOffset,
                !(0...article.fullText.utf16.count).contains(offset) { throw BackupError.invalidFile }
+            if article.pdfChapters != nil || article.listenedPDFRanges != nil {
+                let length = article.fullText.utf16.count
+                guard article.sourceType == "pdf",
+                      article.pdfChapters?.allSatisfy({
+                          !$0.title.isEmpty && $0.page >= 0 && $0.page < Int.max && $0.depth >= 0 &&
+                          !$0.textRange.isEmpty && $0.textRange.lowerBound >= 0 && $0.textRange.upperBound <= length
+                      }) ?? true,
+                      article.listenedPDFRanges?.allSatisfy({
+                          !$0.isEmpty && $0.lowerBound >= 0 && $0.upperBound <= length
+                      }) ?? true
+                else { throw BackupError.invalidFile }
+            }
             if article.sourceType == "url" {
                 guard let source = article.sourceURL, let url = URL(string: source),
                       ["https", "http"].contains(url.scheme?.lowercased() ?? ""),
@@ -144,10 +162,15 @@ enum LibraryBackupStore {
     }
 
     static func snapshot(_ item: PlaylistItem) -> LibraryBackup.Article {
-        .init(title: item.title, sourceURL: item.sourceURL, sourceType: item.sourceType, fullText: item.fullText,
-              dateAdded: item.dateAdded, lastPlayed: item.lastPlayed, progressPercent: item.progressPercent,
-              lastSentenceIndex: item.lastSentenceIndex, playbackTextOffset: item.playbackTextOffset,
-              status: item.status, isFavorite: item.isFavorite)
+        let pdfDocument = item.sourceType == "pdf" ? item.readerDocumentData.flatMap {
+            try? JSONDecoder().decode(ReaderDocument.self, from: $0)
+        } : nil
+        let listenedText = item.pdfListeningData.flatMap { try? JSONDecoder().decode(IndexSet.self, from: $0) }
+        return .init(title: item.title, sourceURL: item.sourceURL, sourceType: item.sourceType, fullText: item.fullText,
+                     dateAdded: item.dateAdded, lastPlayed: item.lastPlayed, progressPercent: item.progressPercent,
+                     lastSentenceIndex: item.lastSentenceIndex, playbackTextOffset: item.playbackTextOffset,
+                     status: item.status, isFavorite: item.isFavorite,
+                     pdfChapters: pdfDocument?.pdfChapters, listenedPDFRanges: listenedText.map { Array($0.rangeView) })
     }
 
     struct ImportResult {
@@ -165,7 +188,9 @@ enum LibraryBackupStore {
         let existing = try context.fetch(FetchDescriptor<PlaylistItem>())
         var articles: [String: PlaylistItem] = [:]
         for item in existing.sorted(by: { $0.lastPlayed < $1.lastPlayed }) {
-            articles[snapshot(item).identity] = item
+            let identity = LibraryBackup.Article.identity(sourceType: item.sourceType, sourceURL: item.sourceURL,
+                                                          fullText: item.fullText)
+            articles[identity] = item
         }
         var history = Dictionary(try context.fetch(FetchDescriptor<ListeningRecord>()).map { ($0.dateString, $0) },
                                  uniquingKeysWith: { first, _ in first })
@@ -175,6 +200,7 @@ enum LibraryBackupStore {
                 let key = article.identity
                 if let item = articles[key] {
                     if article.lastPlayed > item.lastPlayed { apply(article, to: item) }
+                    try mergePDFReading(article, into: item)
                     item.dateAdded = min(item.dateAdded, article.dateAdded)
                     item.isFavorite = item.isFavorite || article.isFavorite
                     result.matchedArticles += 1
@@ -182,6 +208,7 @@ enum LibraryBackupStore {
                     let item = PlaylistItem(title: article.title, sourceURL: article.sourceURL,
                                             sourceType: article.sourceType, fullText: article.fullText)
                     apply(article, to: item)
+                    try mergePDFReading(article, into: item)
                     item.dateAdded = article.dateAdded
                     item.isFavorite = article.isFavorite
                     context.insert(item)
@@ -217,5 +244,22 @@ enum LibraryBackupStore {
         item.lastSentenceIndex = article.lastSentenceIndex
         item.playbackTextOffset = article.playbackTextOffset
         item.status = article.status
+    }
+
+    private static func mergePDFReading(_ article: LibraryBackup.Article, into item: PlaylistItem) throws {
+        if let chapters = article.pdfChapters, !chapters.isEmpty {
+            var document = item.readerDocumentData.flatMap { try? JSONDecoder().decode(ReaderDocument.self, from: $0) }
+                ?? ReaderDocumentBuilder.pdf(title: item.title, text: item.fullText)
+            if document.pdfChapters?.isEmpty != false, document.plainText.utf8.elementsEqual(item.fullText.utf8) {
+                document.pdfChapters = chapters
+                item.readerDocumentData = try JSONEncoder().encode(document)
+            }
+        }
+        if let ranges = article.listenedPDFRanges {
+            let existing = item.pdfListeningData.flatMap { try? JSONDecoder().decode(IndexSet.self, from: $0) } ?? IndexSet()
+            var combined = existing
+            for range in ranges { combined.insert(integersIn: range) }
+            if combined != existing { item.pdfListeningData = try JSONEncoder().encode(combined) }
+        }
     }
 }

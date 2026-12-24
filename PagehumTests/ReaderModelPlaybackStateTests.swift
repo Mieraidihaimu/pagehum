@@ -152,6 +152,61 @@ struct ReaderModelPlaybackStateTests {
     }
 
     @Test
+    func pdfChapterProgressCreditsOnlyFinishedAudioAndSurvivesReopenAndBackup() async throws {
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(for: PlaylistItem.self, ListeningRecord.self, configurations: configuration)
+        let context = container.mainContext
+        let text = "First sentence. Second sentence.\n\nThird sentence. Fourth sentence."
+        var document = ReaderDocumentBuilder.pdf(title: "Book", text: text)
+        let boundary = (text as NSString).range(of: "Third sentence.").location
+        let first = PDFChapter(title: "First chapter", page: 0, depth: 0, textRange: 0..<boundary)
+        let second = PDFChapter(title: "Second chapter", page: 1, depth: 0, textRange: boundary..<text.utf16.count)
+        document.pdfChapters = [first, second]
+        let item = PlaylistItem(title: "Book", sourceType: "pdf", fullText: text,
+                                readerDocumentData: try JSONEncoder().encode(document))
+        context.insert(item)
+        try context.save()
+
+        let player = ControlledAudioBufferPlayer()
+        let model = makeModel(player: player) { _, format in makeAudio(format: format) }
+        model.modelContext = context
+        #expect(model.openLibraryItem(item))
+        model.jumpToPDFChapter(second)
+        #expect(model.currentSentenceIndex == 2)
+        model.play()
+        try await waitUntil { player.scheduledCount == 2 }
+        #expect(model.listeningProgress(in: first) == 0)
+        #expect(model.listeningProgress(in: second) == 0)
+        player.completeNext()
+        let partial = model.listeningProgress(in: second)
+        #expect(partial > 0 && partial < 1)
+        model.pause()
+
+        let transferred = try ModelContainer(for: PlaylistItem.self, ListeningRecord.self, configurations: configuration)
+        let backup = try LibraryBackup.decode(LibraryBackupStore.snapshot(in: context).encoded())
+        _ = try LibraryBackupStore.merge(backup, into: transferred.mainContext)
+        let restored = try #require(transferred.mainContext.fetch(FetchDescriptor<PlaylistItem>()).first)
+        let reopenedPlayer = ControlledAudioBufferPlayer()
+        let reopened = makeModel(player: reopenedPlayer) { _, format in makeAudio(format: format) }
+        reopened.modelContext = transferred.mainContext
+        #expect(reopened.openLibraryItem(restored))
+        #expect(reopened.pdfChapters == [first, second])
+        #expect(reopened.listeningProgress(in: second) == partial)
+        reopened.jumpToPDFChapter(first)
+        #expect(reopened.currentSentenceIndex == 0)
+        reopened.jumpToPDFChapter(second)
+        #expect(reopened.currentSentenceIndex == 3)
+        reopened.play()
+        try await waitUntil { reopenedPlayer.scheduledCount == 1 }
+        reopenedPlayer.completeNext()
+        #expect(reopened.listeningProgress(in: first) == 0)
+        #expect(reopened.listeningProgress(in: second) == 1)
+        reopened.jumpToPDFChapter(second)
+        #expect(reopened.currentSentenceIndex == 2)
+        #expect(reopened.listeningProgress(in: second) == 1)
+    }
+
+    @Test
     func allGenerationFailuresRemainIncompleteAndReportEverySentence() async throws {
         let player = ControlledAudioBufferPlayer()
         let model = makeModel(player: player) { _, _ in nil }

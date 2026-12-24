@@ -19,7 +19,7 @@ nonisolated struct ArxivPaper: Identifiable, Sendable {
         return key.isEmpty || [title, authors, id].contains { $0.localizedStandardContains(key) }
     }
 
-    // A small, stable collection available even when the daily feed is unavailable.
+    // A small, stable collection available even when the monthly feed is unavailable.
     static let classics: [ArxivPaper] = [
         .init(id: "1706.03762", title: "Attention Is All You Need", authors: "Ashish Vaswani et al.",
               summary: "How can a model translate a sentence without processing it one word at a time? Meet the Transformer."),
@@ -53,7 +53,7 @@ nonisolated enum ArxivPapers {
 
         var errorDescription: String? {
             switch self {
-            case .feed: String(localized: "Daily papers are unavailable. Try again or browse Classics.")
+            case .feed: String(localized: "Monthly papers are unavailable. Try again or browse Classics.")
             case .download: String(localized: "arXiv didn’t return a PDF. Try again later.")
             case .tooLarge: String(localized: "This PDF exceeds the 64 MB download limit.")
             case .changed: String(localized: "The paper has changed on arXiv. Your saved text and listening position are unchanged.")
@@ -62,18 +62,43 @@ nonisolated enum ArxivPapers {
         }
     }
 
-    static let communityURL = URL(string: "https://huggingface.co/papers")!
     private static let session = URLSession(configuration: .ephemeral)
 
-    static func daily() async throws -> [ArxivPaper] {
-        let url = URL(string: "https://huggingface.co/api/daily_papers")!
-        let (data, response) = try await session.data(for: URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20))
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw Failure.feed }
-        return try decode(data)
+    static func month(containing date: Date = .now) -> String {
+        date.formatted(.iso8601.year().month().dateSeparator(.dash))
     }
 
-    static func decode(_ data: Data) throws -> [ArxivPaper] {
-        guard let entries = try JSONSerialization.jsonObject(with: data) as? [Any] else { throw Failure.feed }
+    static func communityURL(for month: String) -> URL {
+        URL(string: "https://huggingface.co/papers/month/")!.appendingPathComponent(month)
+    }
+
+    static func monthlyFeedURL(for month: String, page: Int) -> URL {
+        URL(string: "https://huggingface.co/api/daily_papers")!.appending(queryItems: [
+            URLQueryItem(name: "month", value: month),
+            URLQueryItem(name: "limit", value: "100"),
+            URLQueryItem(name: "p", value: String(page))
+        ])
+    }
+
+    static func monthly(for month: String) async throws -> [ArxivPaper] {
+        var pages: [Data] = []
+        while true {
+            let url = monthlyFeedURL(for: month, page: pages.count)
+            let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+            let (data, response) = try await session.data(for: request)
+            guard let response = response as? HTTPURLResponse, response.statusCode == 200 else { throw Failure.feed }
+            pages.append(data)
+            guard response.value(forHTTPHeaderField: "Link")?.contains("rel=\"next\"") == true else {
+                return try decode(pages)
+            }
+        }
+    }
+
+    static func decode(_ pages: [Data]) throws -> [ArxivPaper] {
+        let entries = try pages.flatMap { data -> [Any] in
+            guard let entries = try JSONSerialization.jsonObject(with: data) as? [Any] else { throw Failure.feed }
+            return entries
+        }
         var seen = Set<String>()
         let papers = entries.compactMap { entry -> ArxivPaper? in
             guard let paper = (entry as? [String: Any])?["paper"] as? [String: Any],

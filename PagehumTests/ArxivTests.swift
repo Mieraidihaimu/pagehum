@@ -3,20 +3,37 @@ import Testing
 @testable import Pagehum
 
 struct ArxivTests {
-    @Test func ranksCommunityPicksAndIgnoresInvalidOrDuplicatePapers() throws {
-        let response = """
+    @Test func monthlyFeedUsesTheCurrentUTCMonthAndPage() throws {
+        let date = try Date.ISO8601FormatStyle().parse("2026-01-31T23:59:59Z")
+        let month = ArxivPapers.month(containing: date)
+        #expect(month == "2026-01")
+        #expect(ArxivPapers.month(containing: date.addingTimeInterval(1)) == "2026-02")
+        #expect(ArxivPapers.communityURL(for: month).absoluteString == "https://huggingface.co/papers/month/2026-01")
+        let feed = ArxivPapers.monthlyFeedURL(for: month, page: 1)
+        #expect(feed.path == "/api/daily_papers")
+        #expect(feed.query()?.contains("month=2026-01") == true)
+        #expect(feed.query()?.contains("p=1") == true)
+    }
+
+    @Test func ranksMonthlyPicksAcrossPagesAndIgnoresInvalidOrDuplicatePapers() throws {
+        let firstPage = """
         [
           {"paper":{"id":"1512.03385","title":"Residual Learning","upvotes":3}},
           {"paper":{"id":"1706.03762","title":"  Attention  ","upvotes":27,
-                    "authors":[{"name":"Ashish Vaswani"},{"name":"Noam Shazeer"}],"summary":"Abstract"}},
+                    "authors":[{"name":"Ashish Vaswani"},{"name":"Noam Shazeer"}],"summary":"Abstract"}}
+        ]
+        """
+        let secondPage = """
+        [
           {"paper":{"id":"1706.03762","title":"Duplicate"}},
+          {"paper":{"id":"2006.11239","title":"Diffusion","upvotes":8}},
           {"paper":{"id":"../redirect","title":"Invalid"}},
           {"paper":{"id":"2610.12345","title":"   "}},
           {"error":"missing paper"}
         ]
         """
-        let papers = try ArxivPapers.decode(Data(response.utf8))
-        #expect(papers.map(\.id) == ["1706.03762", "1512.03385"])
+        let papers = try ArxivPapers.decode([Data(firstPage.utf8), Data(secondPage.utf8)])
+        #expect(papers.map(\.id) == ["1706.03762", "2006.11239", "1512.03385"])
         let paper = try #require(papers.first)
         #expect(paper.title == "Attention")
         #expect(paper.summary == "Abstract")
@@ -27,7 +44,7 @@ struct ArxivTests {
         #expect(!paper.matches("residual"))
         #expect(paper.pdfURL.absoluteString == "https://arxiv.org/pdf/1706.03762")
         #expect(paper.abstractURL.absoluteString == "https://arxiv.org/abs/1706.03762")
-        #expect(throws: ArxivPapers.Failure.feed) { try ArxivPapers.decode(Data("[]".utf8)) }
+        #expect(throws: ArxivPapers.Failure.feed) { try ArxivPapers.decode([Data("[]".utf8)]) }
     }
 
     @MainActor @Test func libraryKeepsOlderArxivPDFsVisibleWhenWebArticlesCollapse() {

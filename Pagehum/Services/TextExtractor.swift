@@ -363,6 +363,7 @@ final class TextExtractor: ContentExtracting {
         }
         var document = ReaderDocumentBuilder.pdf(title: title, text: extracted.text)
         document.pdfSpans = extracted.spans
+        document.pdfChapters = extracted.chapters
         let original = PDFOriginal(data: extracted.data, spans: extracted.spans)
         return ReadingContent(title: title, body: document.plainText, source: .pdf(url),
                               readerDocument: document, originalPDF: original)

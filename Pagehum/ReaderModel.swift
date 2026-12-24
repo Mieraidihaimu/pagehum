@@ -211,6 +211,13 @@ final class ReaderModel: ObservableObject {
 
     // PDFs follow by default without changing the user's web and text scrolling preference.
     @Published var followPDF = true
+    @Published private var listenedPDFText = IndexSet()
+    @Published private(set) var pdfChapterJump = 0
+    private var pdfTextLength = 0
+    private var hasUnsavedPDFListening = false
+
+    var pdfChapters: [PDFChapter] { content?.readerDocument?.pdfChapters ?? [] }
+
     var readerAutoScroll: Bool {
         get { content?.originalPDF == nil ? autoScroll : followPDF }
         set {
@@ -383,6 +390,9 @@ final class ReaderModel: ObservableObject {
         scheduler.onSentenceStarted = { [weak self] index, audio in
             self?.handleSentenceStarted(index: index, audio: audio)
         }
+        scheduler.onSentenceCompleted = { [weak self] index in
+            self?.recordPDFSentenceCompletion(at: index)
+        }
         scheduler.onFinished = { [weak self] in
             self?.handlePlaybackFinished()
         }
@@ -552,6 +562,7 @@ final class ReaderModel: ObservableObject {
         do {
             content = try await extractContent(from: source)
             if let content {
+                restorePDFListening(content.readerDocument)
                 prepare(content)
                 saveToPlaylist(content: content, source: source)
             }
@@ -588,11 +599,20 @@ final class ReaderModel: ObservableObject {
         } else {
             source = .text(item.fullText)
         }
-        let document = item.readerDocumentData.flatMap { try? JSONDecoder().decode(ReaderDocument.self, from: $0) }
+        var document = item.readerDocumentData.flatMap { try? JSONDecoder().decode(ReaderDocument.self, from: $0) }
         let original = item.originalPDFData.map { PDFOriginal(data: $0, spans: document?.pdfSpans ?? []) }
+        // PDFs saved by older versions already have the text and page spans needed for indexing.
+        if item.sourceType == "pdf", document?.pdfChapters == nil,
+           let original, let pdf = original.document, var indexed = document {
+            indexed.pdfChapters = PDFTextExtractor.chapters(in: pdf, spans: original.spans,
+                                                            textLength: indexed.plainText.utf16.count)
+            document = indexed
+            if let encoded = try? JSONEncoder().encode(indexed) { item.readerDocumentData = encoded }
+        }
         let restored = ReadingContent(title: item.title, body: item.fullText, source: source,
                                       readerDocument: document, originalPDF: original)
         content = restored
+        restorePDFListening(document, data: item.pdfListeningData)
         prepare(restored)
         let index = resumeOffset.map(sentenceIndex(forTextOffset:)) ?? resumeIndex
         if sentences.indices.contains(index) {
@@ -644,6 +664,7 @@ final class ReaderModel: ObservableObject {
         resumeAt sentenceIndex: Int = 0,
         textOffset: Int? = nil
     ) {
+        restorePDFListening(nil)
         prepareText(text)
         let resumeIndex = textOffset.map(sentenceIndex(forTextOffset:)) ?? sentenceIndex
         if resumeIndex > 0 && resumeIndex < sentences.count {
@@ -1066,6 +1087,10 @@ final class ReaderModel: ObservableObject {
         item.playbackTextOffset = progress >= 1
             ? fullText.utf16.count
             : playbackTextOffset(for: currentSentenceIndex)
+        if hasUnsavedPDFListening, let data = try? JSONEncoder().encode(listenedPDFText) {
+            item.pdfListeningData = data
+            hasUnsavedPDFListening = false
+        }
         item.lastPlayed = Date()
         if progress >= 1.0 {
             item.status = PlaylistItem.Status.completed.rawValue
@@ -1128,6 +1153,46 @@ final class ReaderModel: ObservableObject {
         guard !isLoading, !isPreparing, content?.originalPDF != nil, !sentences.isEmpty else { return }
         seekToSentence(sentenceIndex(forTextOffset: textOffset))
         play()
+    }
+
+    func listeningProgress(in chapter: PDFChapter) -> Double {
+        guard !chapter.textRange.isEmpty else { return 0 }
+        return Double(listenedPDFText.count(in: chapter.textRange)) / Double(chapter.textRange.count)
+    }
+
+    func jumpToPDFChapter(_ chapter: PDFChapter) {
+        guard !isLoading, !isPreparing, !sentences.isEmpty else { return }
+        let range = chapter.textRange
+        // Resume at the first gap. A fully listened chapter can be replayed from its beginning.
+        var offset = range.lowerBound
+        if let first = listenedPDFText.rangeView(of: range).first,
+           first.lowerBound == offset, first.upperBound < range.upperBound {
+            offset = first.upperBound
+        }
+        seekToSentence(sentenceIndex(forTextOffset: offset))
+        pdfChapterJump += 1
+    }
+
+    private func restorePDFListening(_ document: ReaderDocument?, data: Data? = nil) {
+        if let document, document.pdfChapters?.isEmpty == false {
+            pdfTextLength = document.plainText.utf16.count
+        } else {
+            pdfTextLength = 0
+        }
+        listenedPDFText = data.flatMap { try? JSONDecoder().decode(IndexSet.self, from: $0) } ?? IndexSet()
+        hasUnsavedPDFListening = false
+    }
+
+    private func recordPDFSentenceCompletion(at index: Int) {
+        guard pdfTextLength > 0, sentenceStartOffsetsUTF16.indices.contains(index) else { return }
+        let start = sentenceStartOffsetsUTF16[index]
+        let end = sentenceStartOffsetsUTF16.indices.contains(index + 1)
+            ? sentenceStartOffsetsUTF16[index + 1] : pdfTextLength
+        guard start >= 0, end > start, end <= pdfTextLength else { return }
+        let range = start..<end
+        guard !listenedPDFText.contains(integersIn: range) else { return }
+        listenedPDFText.insert(integersIn: range)
+        hasUnsavedPDFListening = true
     }
 
     private func playbackTextOffset(for sentenceIndex: Int) -> Int {
