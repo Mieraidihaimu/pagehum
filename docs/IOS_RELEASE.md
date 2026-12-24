@@ -75,6 +75,8 @@ These match [Apple’s required-reason API documentation](https://developer.appl
 The current manifests declare no tracking or collected data. Review the aggregated archive
 privacy report, including dependencies, before each submission; manifests do not replace
 App Store Connect privacy disclosures or a published privacy policy.
+Use [PRIVACY.md](../PRIVACY.md) as the privacy policy URL and [SUPPORT.md](../SUPPORT.md) as the
+support URL. Update PRIVACY.md when the app contacts a new service or stores new data.
 
 The extension no longer traverses the responder chain to open the containing app. It uses
 shared app-group storage, consistent with [Apple’s app-extension model](https://developer.apple.com/library/archive/documentation/General/Conceptual/ExtensibilityPG/ExtensionOverview.html).
