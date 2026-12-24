@@ -31,11 +31,30 @@ struct ModelStoreTests {
         #expect(progress.last == 1)
 
         let corrupt = ModelStore.Asset(name: "corrupt.bin", sha256: String(repeating: "0", count: 64),
-                                       url: root.appending(path: "source/alpha.bin"), size: 5)
+                                       urls: [root.appending(path: "source/alpha.bin")], size: 5)
         let badStore = ModelStore(assets: [corrupt], bundleDirectory: nil, downloadDirectory: downloads)
         await #expect(throws: ModelStore.DownloadError.self) { try await badStore.download { _ in } }
         #expect(!FileManager.default.fileExists(atPath: downloads.appending(path: "corrupt.bin").path))
         #expect(badStore.modelDirectory() == nil)
+    }
+
+    @Test
+    func fallsBackWhenTheFirstSourceIsMissingOrCorrupt() async throws {
+        let root = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let source = try sourceAssets(in: root)
+        let missing = root.appending(path: "source/missing.bin")
+        let assets = [(source[0], missing), (source[1], source[0].urls[0])].map { asset, badURL in
+            ModelStore.Asset(name: asset.name, sha256: asset.sha256, urls: [badURL] + asset.urls, size: asset.size)
+        }
+        let downloads = root.appending(path: "downloads")
+        let store = ModelStore(assets: assets, bundleDirectory: nil, downloadDirectory: downloads)
+        _ = try await store.download { _ in }
+        #expect(store.modelDirectory() == downloads)
+        for asset in assets {
+            #expect(try ModelStore.sha256(of: downloads.appending(path: asset.name)) == asset.sha256)
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: downloads.path).sorted() == assets.map(\.name).sorted())
     }
 
     @Test
@@ -72,7 +91,7 @@ struct ModelStoreTests {
     @Test
     func pinnedAssetsMatchTheSetupScript() throws {
         #expect(ModelStore.standardAssets.map(\.name) == ["kokoro-v1_0.safetensors", "voices.npz"])
-        #expect(ModelStore.standardAssets.allSatisfy { $0.url.scheme == "https" && $0.sha256.count == 64 })
+        #expect(ModelStore.standardAssets.allSatisfy { $0.urls.count == 2 && $0.urls.allSatisfy { $0.scheme == "https" } && $0.sha256.count == 64 })
         #expect(ModelStore.standardAssets.reduce(0) { $0 + $1.size } > 300_000_000)
     }
 
@@ -89,13 +108,13 @@ struct ModelStoreTests {
             let url = source.appending(path: name)
             try Data(contents.utf8).write(to: url)
             let digest = SHA256.hash(data: Data(contents.utf8)).map { String(format: "%02x", $0) }.joined()
-            return ModelStore.Asset(name: name, sha256: digest, url: url, size: Int64(contents.utf8.count))
+            return ModelStore.Asset(name: name, sha256: digest, urls: [url], size: Int64(contents.utf8.count))
         }
     }
 
     private func copy(_ assets: [ModelStore.Asset], into directory: URL) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        for asset in assets { try FileManager.default.copyItem(at: asset.url, to: directory.appending(path: asset.name)) }
+        for asset in assets { try FileManager.default.copyItem(at: asset.urls[0], to: directory.appending(path: asset.name)) }
     }
 }
 

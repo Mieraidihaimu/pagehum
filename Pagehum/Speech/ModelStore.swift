@@ -6,7 +6,8 @@ nonisolated struct ModelStore: Sendable {
     struct Asset: Sendable {
         let name: String
         let sha256: String
-        let url: URL
+        /// Tried in order; every source must match `sha256`.
+        let urls: [URL]
         let size: Int64
     }
 
@@ -21,15 +22,17 @@ nonisolated struct ModelStore: Sendable {
         }
     }
 
-    // Same pinned revision and checksums as scripts/download-models.sh.
+    // Same sources and checksums as scripts/download-models.sh. The first is Pagehum's own release, the second upstream.
     static let standardAssets: [Asset] = [
         Asset(name: "kokoro-v1_0.safetensors",
               sha256: "4e9ecdf03b8b6cf906070390237feda473dc13327cb8d56a43deaa374c02acd8",
-              url: URL(string: "https://media.githubusercontent.com/media/mlalma/KokoroTestApp/9dcd3b06468a3c1ecee6d09a33ca687c8e708566/Resources/kokoro-v1_0.safetensors")!,
+              urls: [URL(string: "https://github.com/Mieraidihaimu/pagehum/releases/download/kokoro-v1.0/kokoro-v1_0.safetensors")!,
+                     URL(string: "https://media.githubusercontent.com/media/mlalma/KokoroTestApp/9dcd3b06468a3c1ecee6d09a33ca687c8e708566/Resources/kokoro-v1_0.safetensors")!],
               size: 327_115_152),
         Asset(name: "voices.npz",
               sha256: "56dbfa2f2970af2e395397020393d368c5f441d09b3de4e9b77f6222e790f10f",
-              url: URL(string: "https://raw.githubusercontent.com/mlalma/KokoroTestApp/9dcd3b06468a3c1ecee6d09a33ca687c8e708566/Resources/voices.npz")!,
+              urls: [URL(string: "https://github.com/Mieraidihaimu/pagehum/releases/download/kokoro-v1.0/voices.npz")!,
+                     URL(string: "https://raw.githubusercontent.com/mlalma/KokoroTestApp/9dcd3b06468a3c1ecee6d09a33ca687c8e708566/Resources/voices.npz")!],
               size: 14_629_684),
     ]
 
@@ -76,14 +79,9 @@ nonisolated struct ModelStore: Sendable {
                 let partial = downloadDirectory.appending(path: ".\(asset.name).\(UUID().uuidString).partial")
                 defer { try? fileManager.removeItem(at: partial) }
                 let base = completed
-                try await FileDownload(destination: partial) { written in
+                try await Self.fetch(asset, to: partial) { written in
                     progress(min(1, max(0, Double(base + written) / total)))
-                }.run(from: asset.url)
-                try Task.checkCancellation()
-                guard try Self.sha256(of: partial) == asset.sha256 else {
-                    throw DownloadError.checksumMismatch(asset.name)
                 }
-                try Task.checkCancellation()
                 if fileManager.fileExists(atPath: destination.path) {
                     _ = try fileManager.replaceItemAt(destination, withItemAt: partial)
                 } else {
@@ -94,6 +92,28 @@ nonisolated struct ModelStore: Sendable {
             progress(Double(completed) / total)
         }
         return downloadDirectory
+    }
+
+    private static func fetch(_ asset: Asset, to partial: URL,
+                              onProgress: @escaping @Sendable (Int64) -> Void) async throws {
+        var failure: Error = DownloadError.unavailable
+        for url in asset.urls {
+            do {
+                try await FileDownload(destination: partial, onProgress: onProgress).run(from: url)
+                try Task.checkCancellation()
+                guard try sha256(of: partial) == asset.sha256 else {
+                    throw DownloadError.checksumMismatch(asset.name)
+                }
+                try Task.checkCancellation()
+                return
+            } catch {
+                try Task.checkCancellation()
+                failure = error
+                // Free the rejected copy's space before downloading another.
+                try? FileManager.default.removeItem(at: partial)
+            }
+        }
+        throw failure
     }
 
     static func sha256(of file: URL) throws -> String {
