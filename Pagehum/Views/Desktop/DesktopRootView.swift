@@ -4,14 +4,23 @@ import SwiftUI
 import SwiftData
 
 struct DesktopRootView: View {
-    enum Page: String, CaseIterable {
+    enum Page: String {
         case home = "Add content", library = "Library", reader = "Now playing", settings = "Settings"
+        case techBlogs = "Tech blogs", offlineAudio = "Offline Audio"
+
+        var sidebarSelection: Page {
+            switch self {
+            case .techBlogs, .offlineAudio: .settings
+            default: self
+            }
+        }
+
         var symbol: String {
             switch self {
             case .home: "plus"
             case .library: "books.vertical"
             case .reader: "headphones"
-            case .settings: "slider.horizontal.3"
+            case .settings, .techBlogs, .offlineAudio: "slider.horizontal.3"
             }
         }
     }
@@ -25,9 +34,11 @@ struct DesktopRootView: View {
     @State private var sidebarCollapsed = false
     @State private var showHeaderQueue = false
     @State private var showStats = false
-    @State private var showTechBlogSettings = false
-    @State private var showOfflineAudio = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    static func navigationAnimation(reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : .easeOut(duration: 0.15)
+    }
 
     init(viewModel: ReaderModel, navigateToReader: Binding<Bool>) {
         self.viewModel = viewModel
@@ -55,7 +66,7 @@ struct DesktopRootView: View {
             }
             VStack(spacing: 0) {
                 header
-                if page != .settings || showTechBlogSettings || showOfflineAudio {
+                if page != .settings {
                     URLBatchImportBanner(viewModel: viewModel, openReader: { page = .reader })
                 }
                 ZStack {
@@ -67,8 +78,13 @@ struct DesktopRootView: View {
                         .allowsHitTesting(page == .home)
                         .disabled(page != .home)
                         .accessibilityHidden(page != .home)
-                    if page != .home { selectedPage }
+                    if page != .home {
+                        selectedPage
+                            .id(page)
+                            .transition(.opacity)
+                    }
                 }
+                .animation(Self.navigationAnimation(reduceMotion: reduceMotion), value: page)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 if let failure = queue.failure {
                     HStack(spacing: 12) {
@@ -182,13 +198,11 @@ struct DesktopRootView: View {
 
     private func openHome() {
         page = .home
-        showTechBlogSettings = false
-        showOfflineAudio = false
     }
 
     private func navigationButton(_ destination: Page) -> some View {
-        let isSelected = page == destination
-        return Button { page = destination; showTechBlogSettings = false; showOfflineAudio = false } label: {
+        let isSelected = page.sidebarSelection == destination
+        return Button { page = destination } label: {
             HStack(spacing: 10) {
                 Image(systemName: destination.symbol).frame(width: 20)
                 Text(destination.rawValue)
@@ -211,6 +225,7 @@ struct DesktopRootView: View {
             .foregroundStyle(isSelected ? AppTheme.accentText : DesktopStyle.secondary)
             .background(isSelected ? AppTheme.accentPrimarySubtle : .clear, in: RoundedRectangle(cornerRadius: 8))
             .fontWeight(isSelected ? .semibold : .regular)
+            .animation(Self.navigationAnimation(reduceMotion: reduceMotion), value: isSelected)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -222,15 +237,15 @@ struct DesktopRootView: View {
             if sidebarCollapsed {
                 sidebarToggleButton
             }
-            if page == .settings && (showTechBlogSettings || showOfflineAudio) {
+            if page.sidebarSelection != page {
                 HStack(spacing: 6) {
-                    Button { showTechBlogSettings = false; showOfflineAudio = false } label: {
+                    Button { page = .settings } label: {
                         Label("Settings", systemImage: "chevron.left")
                             .font(.system(size: 15, weight: .semibold))
                     }
                     .buttonStyle(.borderless)
                     .foregroundStyle(DesktopStyle.secondary)
-                    Text(showOfflineAudio ? "/ Offline Audio" : "/ Tech blogs")
+                    Text("/ \(page.rawValue)")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(DesktopStyle.secondary)
                 }
@@ -405,23 +420,16 @@ struct DesktopRootView: View {
                 } description: { Text("Open an article, a PDF, or a piece of text.") }
                 actions: { Button("Add content") { page = .home }.buttonStyle(DesktopButtonStyle(primary: true)) }
             }
+        case .offlineAudio:
+            OfflineAudioListView(viewModel: viewModel, openPlayer: { page = .reader })
+        case .techBlogs:
+            TechBlogImportSettingsView(viewModel: viewModel)
         case .settings:
-            if showOfflineAudio {
-                OfflineAudioListView(viewModel: viewModel, openPlayer: { page = .reader })
-            } else if showTechBlogSettings {
-                TechBlogImportSettingsView(viewModel: viewModel)
-            } else {
-                DesktopSettingsView(viewModel: viewModel, openStats: { showStats = true },
-                                    openTechBlogSettings: openTechBlogSettings,
-                                    openOfflineAudio: { showOfflineAudio = true },
-                                    openReader: { page = .reader })
-            }
+            DesktopSettingsView(viewModel: viewModel, openStats: { showStats = true },
+                                openTechBlogSettings: { page = .techBlogs },
+                                openOfflineAudio: { page = .offlineAudio },
+                                openReader: { page = .reader })
         }
-    }
-
-    private func openTechBlogSettings() {
-        showTechBlogSettings = true
-        page = .settings
     }
 
     private func open(_ item: PlaylistItem) {
