@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct HelpAndPrivacyView: View {
     private static let privacyURL = URL(string: "https://github.com/Mieraidihaimu/pagehum/blob/main/PRIVACY.md")!
