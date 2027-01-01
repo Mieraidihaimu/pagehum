@@ -7,6 +7,29 @@ import Testing
 @Suite(.serialized)
 struct OfflineAudioTests {
     @Test
+    func oldNarrationRemainsRemovableButCannotPlayOrResume() async throws {
+        let fixture = try await OfflineFixture()
+        defer { fixture.cleanup() }
+        let item = try fixture.add("Old download")
+        let request = fixture.model.offlineRequest(for: item)
+        let folder = fixture.directory.appendingPathComponent(request.legacyID)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let manifest: [String: Any] = [
+            "request": ["id": request.legacyID, "textID": request.textID, "voice": request.voice,
+                        "title": item.title, "sentences": ["Raw code"], "offsets": [0], "codeBlocks": [:]] as [String: Any],
+            "completed": [0], "userPaused": false
+        ]
+        try JSONSerialization.data(withJSONObject: manifest).write(to: folder.appendingPathComponent("manifest.json"))
+        let restored = OfflineAudioStore(directory: fixture.directory)
+        let legacy = try #require(restored.record(request.legacyID))
+        #expect(legacy.userPaused)
+        #expect(restored.readyRequest(textID: request.textID, preferredVoice: request.voice) == nil)
+        #expect((await restored.storageByArticle()[request.textID] ?? 0) > 0)
+        try restored.remove(request.legacyID)
+        #expect(!FileManager.default.fileExists(atPath: folder.path))
+    }
+
+    @Test
     func savesUnopenedEPUBWithAnnouncementsAndRestoresItsSpeechMappings() async throws {
         let fixture = try await OfflineFixture()
         defer { fixture.cleanup() }
