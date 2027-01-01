@@ -172,12 +172,13 @@ loadURL(urlString) / loadPDF(url) / loadText(text)
 ```
 HomeView
   ├── URL input  → load()  → WebReaderView   (source.webURL != nil)
+  ├── EPUB input → load()  → ReaderView
   ├── PDF input  → load()  → ReaderView
   └── Text input → load()  → ReaderView
 
 PlaylistView
   └── tap item   → reloadItem()  → WebReaderView (sourceType == "url")
-                                 → ReaderView     (pdf / text)
+                                 → ReaderView     (pdf / epub / text)
 ```
 
 Routing condition: `if let url = viewModel.content?.source.webURL { WebReaderView } else { ReaderView }`
@@ -190,7 +191,7 @@ Routing condition: `if let url = viewModel.content?.source.webURL { WebReaderVie
 Three-tab input (URL / File / PDF). URL tab has "Load Page" (navigate) and "Save for Later" (playlist only). File tab uses `.fileImporter` for PDFs.
 
 ### ReaderView
-Used for PDF and pasted text. Sentence-by-sentence SwiftUI layout:
+Routes chaptered EPUBs to `EPUBReaderView` below the chapter picker. PDF transcripts, other chaptered documents and pasted text use a scrolling sentence layout.
 - `ScrollViewReader` auto-scrolls to `currentSentenceIndex` with `.easeInOut(0.5)` animation
 - Each sentence is a `SentenceView` — tap to seek
 - Active sentence has accent-color background tint
@@ -202,6 +203,13 @@ Used for PDF and pasted text. Sentence-by-sentence SwiftUI layout:
 - `findActiveWordIndex()` searches ±2 words around `currentTokenIndex` for exact match (punctuation-stripped, lowercased)
 - Falls back to forward scan from `currentTokenIndex`
 - No fuzzy/substring matching — avoids highlighting "other" when word is "the"
+
+### EPUBReaderView
+
+- Groups consecutive sentences by estimated height using the available width, height, text size and Dynamic Type scale. Each code or table card gets its own page. Oversized content can scroll within that page.
+- Swipe horizontally or tap the previous and next controls beside “Page X of Y” to seek to the first sentence of a page. Code and table cards retain their horizontal scrolling gestures.
+- Playback, chapter jumps and restored listening positions select the page containing the current sentence. Page following is automatic and the phone menu hides Auto-scroll.
+- Shares sentence highlighting, tap-to-seek, block rendering and article appearance with the transcript. Reduce Motion disables page transitions.
 
 ### WebReaderView
 Used for web articles. Shows the actual webpage in `WKWebView` (images, layout intact).

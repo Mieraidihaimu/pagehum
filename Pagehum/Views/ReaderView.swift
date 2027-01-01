@@ -31,13 +31,27 @@ struct ReaderView: View {
                 } else if !viewModel.chapters.isEmpty {
                     VStack(spacing: 0) {
                         HStack {
+                            if viewModel.usesPagedEPUB, desktopLayout || showsArticleHeading {
+                                Text(viewModel.content?.title ?? "Reader")
+                                    .font(.headline)
+                                    .lineLimit(1)
+                                    .accessibilityAddTraits(.isHeader)
+                            }
                             Spacer()
                             ChapterButton(viewModel: viewModel)
                         }
                         .padding(12)
                         .background(AppTheme.canvas)
                         Divider()
-                        transcript
+                        if viewModel.usesPagedEPUB {
+                            EPUBReaderView(viewModel: viewModel, row: readerRow)
+                                .frame(maxWidth: readingColumnMaxWidth)
+                                .padding(.bottom, showsPlaybackControls ? 76 : 0)
+                                .frame(maxWidth: .infinity)
+                                .background(AppTheme.canvas)
+                        } else {
+                            transcript
+                        }
                     }
                 } else {
                     transcript
@@ -56,6 +70,48 @@ struct ReaderView: View {
         .toolbarBackground(AppTheme.canvas, for: .navigationBar)
         #endif
         .environment(\.colorScheme, effectiveColorScheme)
+    }
+
+    @ViewBuilder
+    private func readerRow(_ index: Int) -> some View {
+        // Code blocks occupy a sentence slot but render as a code card —
+        // playback only speaks their announcement. See ArticleSegmenter.
+        if let block = viewModel.codeBlock(at: index) {
+            CodeBlockView(
+                block: block,
+                index: index,
+                currentIndex: viewModel.currentSentenceIndex,
+                isPlaying: viewModel.isPlaying,
+                textSize: viewModel.textSize,
+                onSeek: { viewModel.seekToSentence(index) }
+            )
+            .id(index)
+        } else if let table = viewModel.tableBlock(at: index) {
+            TableBlockView(
+                block: table,
+                index: index,
+                currentIndex: viewModel.currentSentenceIndex,
+                isPlaying: viewModel.isPlaying,
+                textSize: viewModel.textSize,
+                onSeek: { viewModel.seekToSentence(index) }
+            )
+            .id(index)
+        } else {
+            SentenceView(
+                sentence: viewModel.sentences[index],
+                index: index,
+                currentIndex: viewModel.currentSentenceIndex,
+                isPlaying: viewModel.isPlaying,
+                currentWord: index == viewModel.currentSentenceIndex ? viewModel.currentWordText : "",
+                currentTokenIndex: index == viewModel.currentSentenceIndex ? viewModel.currentTokenIndex : -1,
+                textSize: viewModel.textSize,
+                highlightWhenPaused: keepsPlace,
+                isHeading: viewModel.isHeading(at: index)
+            )
+            .id(index)
+            .contentShape(Rectangle())
+            .onTapGesture { viewModel.seekToSentence(index) }
+        }
     }
 
     private var transcript: some View {
@@ -93,44 +149,7 @@ struct ReaderView: View {
                         .padding(.bottom, 12)
                     }
                     ForEach(viewModel.sentences.indices, id: \.self) { index in
-                        // Code blocks occupy a sentence slot but render as a code card —
-                        // playback only speaks their announcement. See ArticleSegmenter.
-                        if let block = viewModel.codeBlock(at: index) {
-                            CodeBlockView(
-                                block: block,
-                                index: index,
-                                currentIndex: viewModel.currentSentenceIndex,
-                                isPlaying: viewModel.isPlaying,
-                                textSize: viewModel.textSize,
-                                onSeek: { viewModel.seekToSentence(index) }
-                            )
-                            .id(index)
-                        } else if let table = viewModel.tableBlock(at: index) {
-                            TableBlockView(
-                                block: table,
-                                index: index,
-                                currentIndex: viewModel.currentSentenceIndex,
-                                isPlaying: viewModel.isPlaying,
-                                textSize: viewModel.textSize,
-                                onSeek: { viewModel.seekToSentence(index) }
-                            )
-                            .id(index)
-                        } else {
-                            SentenceView(
-                                sentence: viewModel.sentences[index],
-                                index: index,
-                                currentIndex: viewModel.currentSentenceIndex,
-                                isPlaying: viewModel.isPlaying,
-                                currentWord: index == viewModel.currentSentenceIndex ? viewModel.currentWordText : "",
-                                currentTokenIndex: index == viewModel.currentSentenceIndex ? viewModel.currentTokenIndex : -1,
-                                textSize: viewModel.textSize,
-                                highlightWhenPaused: keepsPlace,
-                                isHeading: viewModel.isHeading(at: index)
-                            )
-                            .id(index)
-                            .contentShape(Rectangle())
-                            .onTapGesture { viewModel.seekToSentence(index) }
-                        }
+                        readerRow(index)
                     }
                 }
                 .frame(maxWidth: readingColumnMaxWidth, alignment: .leading)
