@@ -10,16 +10,20 @@ nonisolated struct OfflineAudioRequest: Codable {
     let sentences: [String]
     let offsets: [Int]
     let codeBlocks: [Int: CodeBlock]
+    let tableBlocks: [Int: TableBlock]
+    let spokenTextMappings: [Int: SpokenTextMapping]
 
     static func textIdentifier(_ text: String) -> String {
         SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
     static func identifier(textID: String, voice: String) -> String {
-        textIdentifier("offline-v1|\(voice)|\(textID)")
+        textIdentifier("offline-v2|\(voice)|\(textID)")
     }
 
-    init(text: String, title: String, voice: String, sentences: [String], offsets: [Int], codeBlocks: [Int: CodeBlock]) {
+    init(text: String, title: String, voice: String, sentences: [String], offsets: [Int],
+         codeBlocks: [Int: CodeBlock], tableBlocks: [Int: TableBlock] = [:],
+         spokenTextMappings: [Int: SpokenTextMapping] = [:]) {
         textID = Self.textIdentifier(text)
         id = Self.identifier(textID: textID, voice: voice)
         self.title = title
@@ -27,6 +31,8 @@ nonisolated struct OfflineAudioRequest: Codable {
         self.sentences = sentences
         self.offsets = offsets
         self.codeBlocks = codeBlocks
+        self.tableBlocks = tableBlocks
+        self.spokenTextMappings = spokenTextMappings
     }
 }
 
@@ -58,7 +64,9 @@ nonisolated final class OfflineAudioStore: @unchecked Sendable {
         for folder in (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? [] {
             guard let data = try? Data(contentsOf: folder.appendingPathComponent("manifest.json")),
                   var record = try? JSONDecoder().decode(Record.self, from: data),
-                  record.request.id == folder.lastPathComponent else { continue }
+                  record.request.id == folder.lastPathComponent,
+                  record.request.id == OfflineAudioRequest.identifier(textID: record.request.textID, voice: record.request.voice)
+            else { continue }
             let cache = AudioDiskCache(maxBytes: .max, directory: folder.appendingPathComponent("Audio"))
             record.completed = record.completed.filter {
                 record.request.sentences.indices.contains($0) && cache.contains(text: record.request.sentences[$0], voiceKey: record.request.voice + ".npy")
@@ -121,6 +129,11 @@ nonisolated final class OfflineAudioStore: @unchecked Sendable {
             record.completed.insert(index)
             records[id] = record
             try persist(record)
+            if record.isReady {
+                // Reclaim the superseded plain-text narration once its replacement is durable.
+                let legacyID = OfflineAudioRequest.textIdentifier("offline-v1|\(record.request.voice)|\(record.request.textID)")
+                try? FileManager.default.removeItem(at: directory.appendingPathComponent(legacyID))
+            }
             return record
         }
     }

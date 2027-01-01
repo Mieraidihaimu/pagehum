@@ -80,14 +80,18 @@ final class EPUBDocumentExtractor {
         }
 
         var anchors: [ReaderChapter.Anchor] = []
+        // Count only ancestors that produced anchors, promoting children of skipped parts.
+        var ancestorDepths: [Int] = []
         for (index, entry) in contents.enumerated() {
+            while let depth = ancestorDepths.last, depth >= entry.depth { ancestorDepths.removeLast() }
             guard let (first, page) = starts[entry.path] else { continue }
             let block = entry.fragment.flatMap { page.anchors[$0] } ?? 0
             let isParent = contents.indices.contains(index + 1) && contents[index + 1].depth > entry.depth
             // A cover or plate has nothing to hear. Keep a part title, which groups its chapters.
             guard block < page.blocks.count || isParent, first + block < blockCount else { continue }
-            anchors.append(.init(title: entry.title, depth: entry.depth,
+            anchors.append(.init(title: entry.title, depth: ancestorDepths.count,
                                  offset: document.blocks[first + block].rangeUTF16.location))
+            ancestorDepths.append(entry.depth)
         }
         if anchors.isEmpty {
             // Without a usable table of contents, name each file after its first heading.
@@ -204,6 +208,7 @@ final class EPUBDocumentExtractor {
         const original = page.createElement('div');
         (parsed.body || parsed.documentElement).childNodes.forEach(node => original.append(page.importNode(node, true)));
         removeInterruptions(original);
+        markCodeListings(original);
 
         const root = page.createElement('section');
         root.innerHTML = DOMPurify.sanitize(original.innerHTML, bookOptions);
@@ -212,7 +217,7 @@ final class EPUBDocumentExtractor {
         const nodes = [];
         function add(node, kind) {
             let text = clean(projectedText(node, kind));
-            if (kind !== 'code') text = text.replace(/\n+/g, '\n').trim();
+            if (kind !== 'code' && tagOf(node) !== 'pre') text = text.replace(/\n+/g, '\n').trim();
             if (!text.trim()) return;
             const id = 'block-' + String(blockCount + blocks.length + 1).padStart(6, '0');
             node.setAttribute('data-pagehum-block-id', id);
