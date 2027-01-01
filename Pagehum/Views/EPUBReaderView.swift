@@ -6,6 +6,7 @@ struct EPUBReaderView<Row: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var fontScale: CGFloat = 1
     @State private var pagination: EPUBPagination?
+    @State private var focusFrame: CGRect = .zero
 
     private struct LayoutKey: Equatable {
         let revision: Int
@@ -29,6 +30,11 @@ struct EPUBReaderView<Row: View>: View {
                             .transition(.opacity)
                     }
                 }
+                .coordinateSpace(name: "readingFocus")
+                .overlay(alignment: .topLeading) {
+                    ReadingFocusWindow(sentenceFrame: focusFrame, viewport: layout.size)
+                }
+                .onPreferenceChange(ReadingFocusFrameKey.self) { _, frame in focusFrame = frame }
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: page)
                 .onChange(of: layout, initial: true) {
                     pagination = EPUBPagination(
@@ -74,17 +80,18 @@ struct EPUBReaderView<Row: View>: View {
                         if point.x > size.width * 2 / 3 { turn(to: page + 1) }
                     }
             }
+            .contentShape(Rectangle())
+            .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { drag in
+                let delta = drag.translation
+                guard abs(delta.width) > max(48, abs(delta.height) * 1.5) else { return }
+                turn(to: page + (delta.width < 0 ? 1 : -1))
+            }, isEnabled: !isCard)
         }
         // Extra line wraps can push the active row below the estimated page height.
         // Keep the target read-only so inspecting overflow never seeks narration.
         .scrollPosition(id: .constant(Optional(viewModel.currentSentenceIndex)), anchor: .top)
         .scrollBounceBehavior(.basedOnSize)
         .contentShape(Rectangle())
-        .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { drag in
-            let delta = drag.translation
-            guard abs(delta.width) > max(48, abs(delta.height) * 1.5) else { return }
-            turn(to: page + (delta.width < 0 ? 1 : -1))
-        }, isEnabled: !isCard)
     }
 
     private func pageButton(_ label: LocalizedStringKey, icon: String, target: Int) -> some View {

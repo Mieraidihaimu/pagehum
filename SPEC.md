@@ -195,7 +195,7 @@ Routes chaptered EPUBs to `EPUBReaderView` below the chapter picker. PDF transcr
 - `ScrollViewReader` auto-scrolls to `currentSentenceIndex` with `.easeInOut(0.5)` animation
 - Each sentence is a `SentenceView` — tap to seek
 - Active sentence has accent-color background tint
-- Active sentence shows word highlighting (see below)
+- Active sentence shows word highlighting (see below) and a movable, resizable reading-focus outline
 - Past sentences: `.secondary.opacity(0.55)`. Future: `.primary.opacity(0.8)`
 
 **Word highlighting in `SentenceView`:**
@@ -203,6 +203,7 @@ Routes chaptered EPUBs to `EPUBReaderView` below the chapter picker. PDF transcr
 - `findActiveWordIndex()` searches ±2 words around `currentTokenIndex` for exact match (punctuation-stripped, lowercased)
 - Falls back to forward scan from `currentTokenIndex`
 - No fuzzy/substring matching — avoids highlighting "other" when word is "the"
+- Highlighting preserves the original whitespace, font size, weight and line wrapping; only the spoken word colors change. The focus outline overlays the sentence without changing paragraph layout.
 
 ### EPUBReaderView
 

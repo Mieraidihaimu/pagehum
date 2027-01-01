@@ -2,6 +2,15 @@ import Testing
 @testable import Pagehum
 
 struct SentenceHighlightTests {
+    @Test
+    func emphasisPreservesWhitespaceAndText() {
+        let original = "First  word.\n\nSecond\tword"
+        for index in [nil, 0, 1, 2, 3] as [Int?] {
+            let emphasized = SentenceView.highlightedText(original, activeWordIndex: index)
+            #expect(String(emphasized.characters) == original)
+        }
+    }
+
     @Test(arguments: [-1, 0, 2, 3, 100, Int.min, Int.max])
     func unmatchedTokensNeverCreateAnInvalidSearchRange(tokenIndex: Int) {
         #expect(SentenceView.findActiveWordIndex(
