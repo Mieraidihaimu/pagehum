@@ -64,6 +64,7 @@ struct EPUBReaderView<Row: View>: View {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(range, id: \.self, content: row)
             }
+            .scrollTargetLayout()
             .frame(maxWidth: .infinity, minHeight: size.height, alignment: .topLeading)
             .background {
                 // Hit only the whitespace behind rows, leaving text taps for seeking.
@@ -74,6 +75,9 @@ struct EPUBReaderView<Row: View>: View {
                     }
             }
         }
+        // Extra line wraps can push the active row below the estimated page height.
+        // Keep the target read-only so inspecting overflow never seeks narration.
+        .scrollPosition(id: .constant(Optional(viewModel.currentSentenceIndex)), anchor: .top)
         .scrollBounceBehavior(.basedOnSize)
         .contentShape(Rectangle())
         .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { drag in
