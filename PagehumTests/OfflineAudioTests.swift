@@ -18,7 +18,8 @@ struct OfflineAudioTests {
             projectedBlocks: [
                 .init(id: "intro", kind: .prose, isSpeakable: true, text: prose),
                 .init(id: "listing", kind: .code, isSpeakable: false, text: code),
-                .init(id: "data", kind: .table, isSpeakable: true, text: table)
+                .init(id: "data", kind: .table, isSpeakable: true, text: table),
+                .init(id: "citation", kind: .prose, isSpeakable: true, text: "[2]")
             ], byline: nil, language: nil, direction: nil
         )
         let item = PlaylistItem(title: "Book", sourceType: "epub", fullText: document.plainText,
@@ -32,7 +33,8 @@ struct OfflineAudioTests {
         let restored = OfflineAudioStore(directory: fixture.directory)
         let request = try #require(restored.record(id)?.request)
         let announcements = ["Code, one line.", "Table, 2 columns and 2 rows."]
-        #expect(request.sentences == [prose] + announcements)
+        #expect(request.sentences == [prose] + announcements + ["[2]"])
+        #expect(restored.load(id: id, index: 3) != nil)
         #expect(request.offsets == document.blocks.map { $0.rangeUTF16.location })
         #expect(fixture.engine.calls == ["A claim."] + announcements)
         let reader = ReaderModel(loadModelOnInit: false, schedulerPlayer: OfflineTestPlayer(), offlineStore: restored)

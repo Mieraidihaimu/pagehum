@@ -157,6 +157,11 @@ final class ReaderModel: ObservableObject {
         return self.isModelLoaded && self.canRunSpeechWork
     }, generate: { [weak self] text, voice in
         guard let self else { return nil }
+        // A citation-only sentence still needs a clip to keep offline indices aligned.
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            guard let pause = Self.makeSilenceBuffer(format: self.audioFormat, seconds: 0.1) else { return nil }
+            return SentenceAudio(buffer: pause, tokens: nil)
+        }
         return await self.generateSentenceAudio(for: text, format: self.audioFormat, voice: voice, allowFallback: false)
     })
 
