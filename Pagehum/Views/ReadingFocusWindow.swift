@@ -18,9 +18,10 @@ struct ReadingFocusWindow: View {
     @State private var extraHeight: CGFloat = 0
 
     var body: some View {
-        if !sentenceFrame.isEmpty, sentenceFrame.maxY > 0, sentenceFrame.minY < viewport.height {
+        if viewport.width > 12, viewport.height > 0,
+           !sentenceFrame.isEmpty, sentenceFrame.maxY > 0, sentenceFrame.minY < viewport.height {
             let width = min(viewport.width - 12, max(80, sentenceFrame.width + 12))
-            let height = max(30, sentenceFrame.height + extraHeight)
+            let height = min(viewport.height, max(30, sentenceFrame.height + extraHeight))
             let x = min(max(0, sentenceFrame.midX - width / 2 + offset.width + drag.width), viewport.width - width)
             let y = min(max(0, sentenceFrame.midY - height / 2 + offset.height + drag.height), viewport.height - height)
 

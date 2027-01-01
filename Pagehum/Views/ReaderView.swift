@@ -170,7 +170,7 @@ struct ReaderView: View {
             }
             .background(AppTheme.canvas)
             .coordinateSpace(name: "readingFocus")
-            .overlay {
+            .overlay(alignment: .topLeading) {
                 GeometryReader { geometry in
                     ReadingFocusWindow(sentenceFrame: focusFrame, viewport: geometry.size)
                 }
