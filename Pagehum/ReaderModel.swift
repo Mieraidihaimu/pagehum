@@ -157,6 +157,11 @@ final class ReaderModel: ObservableObject {
         return self.isModelLoaded && self.canRunSpeechWork
     }, generate: { [weak self] text, voice in
         guard let self else { return nil }
+        // A citation-only sentence still needs a clip to keep offline indices aligned.
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            guard let pause = Self.makeSilenceBuffer(format: self.audioFormat, seconds: 0.1) else { return nil }
+            return SentenceAudio(buffer: pause, tokens: nil)
+        }
         return await self.generateSentenceAudio(for: text, format: self.audioFormat, voice: voice, allowFallback: false)
     })
 
@@ -1297,9 +1302,16 @@ final class ReaderModel: ObservableObject {
         if item.persistentModelID == currentPlaylistItemID, item.fullText == fullText {
             return currentOfflineRequest()
         }
-        let segmented = ArticleSegmenter.segment(item.fullText, splitProse: Self.splitIntoSentences)
+        let segmented: SegmentedBody
+        if let data = item.readerDocumentData, let document = try? JSONDecoder().decode(ReaderDocument.self, from: data) {
+            segmented = ReaderDocumentSentenceProjector.segment(document, mode: .clean, splitProse: Self.splitIntoSentences)
+        } else {
+            segmented = ArticleSegmenter.segment(item.fullText, splitProse: Self.splitIntoSentences)
+        }
         return OfflineAudioRequest(text: item.fullText, title: item.title, voice: selectedVoice,
-                                   sentences: segmented.sentences, offsets: segmented.sentenceStartOffsetsUTF16, codeBlocks: segmented.codeBlocks)
+                                   sentences: segmented.sentences, offsets: segmented.sentenceStartOffsetsUTF16,
+                                   codeBlocks: segmented.codeBlocks, tableBlocks: segmented.tableBlocks,
+                                   spokenTextMappings: segmented.spokenTextMappings)
     }
 
     func offlineAudioID(for item: PlaylistItem) -> String {
@@ -1308,7 +1320,8 @@ final class ReaderModel: ObservableObject {
 
     private func currentOfflineRequest() -> OfflineAudioRequest {
         OfflineAudioRequest(text: fullText, title: content?.title ?? "Article", voice: selectedVoice,
-                            sentences: sentences, offsets: sentenceStartOffsetsUTF16, codeBlocks: codeBlocks)
+                            sentences: sentences, offsets: sentenceStartOffsetsUTF16, codeBlocks: codeBlocks,
+                            tableBlocks: tableBlocks, spokenTextMappings: spokenTextMappings)
     }
 
     func saveAudioOffline(_ items: [PlaylistItem]) { offlineAudio.enqueue(items.map { offlineRequest(for: $0) }) }
@@ -1328,6 +1341,8 @@ final class ReaderModel: ObservableObject {
         sentences = request.sentences
         sentenceStartOffsetsUTF16 = request.offsets
         codeBlocks = request.codeBlocks
+        tableBlocks = request.tableBlocks
+        spokenTextMappings = request.spokenTextMappings
         currentSentenceIndex = 0
         progress = 0
         audioCache = [:]; skippedSentences = []

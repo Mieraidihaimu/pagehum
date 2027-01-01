@@ -7,6 +7,70 @@ import Testing
 @Suite(.serialized)
 struct OfflineAudioTests {
     @Test
+    func oldNarrationRemainsRemovableButCannotPlayOrResume() async throws {
+        let fixture = try await OfflineFixture()
+        defer { fixture.cleanup() }
+        let item = try fixture.add("Old download")
+        let request = fixture.model.offlineRequest(for: item)
+        let folder = fixture.directory.appendingPathComponent(request.legacyID)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let manifest: [String: Any] = [
+            "request": ["id": request.legacyID, "textID": request.textID, "voice": request.voice,
+                        "title": item.title, "sentences": ["Raw code"], "offsets": [0], "codeBlocks": [:]] as [String: Any],
+            "completed": [0], "userPaused": false
+        ]
+        try JSONSerialization.data(withJSONObject: manifest).write(to: folder.appendingPathComponent("manifest.json"))
+        let restored = OfflineAudioStore(directory: fixture.directory)
+        let legacy = try #require(restored.record(request.legacyID))
+        #expect(legacy.userPaused)
+        #expect(restored.readyRequest(textID: request.textID, preferredVoice: request.voice) == nil)
+        #expect((await restored.storageByArticle()[request.textID] ?? 0) > 0)
+        try restored.remove(request.legacyID)
+        #expect(!FileManager.default.fileExists(atPath: folder.path))
+    }
+
+    @Test
+    func savesUnopenedEPUBWithAnnouncementsAndRestoresItsSpeechMappings() async throws {
+        let fixture = try await OfflineFixture()
+        defer { fixture.cleanup() }
+        let prose = "A claim [1]."
+        let code = "let value = 42"
+        let table = "Name\tValue\nAnswer\t42"
+        let document = ReaderDocumentBuilder.epub(
+            title: "Book", articleHTML: "<article></article>",
+            projectedBlocks: [
+                .init(id: "intro", kind: .prose, isSpeakable: true, text: prose),
+                .init(id: "listing", kind: .code, isSpeakable: false, text: code),
+                .init(id: "data", kind: .table, isSpeakable: true, text: table),
+                .init(id: "citation", kind: .prose, isSpeakable: true, text: "[2]")
+            ], byline: nil, language: nil, direction: nil
+        )
+        let item = PlaylistItem(title: "Book", sourceType: "epub", fullText: document.plainText,
+                                readerDocumentData: try JSONEncoder().encode(document))
+        fixture.container.mainContext.insert(item)
+        try fixture.container.mainContext.save()
+        let id = fixture.model.offlineAudioID(for: item)
+        fixture.model.saveAudioOffline([item])
+        try await fixture.wait { fixture.store.record(id)?.isReady == true }
+
+        let restored = OfflineAudioStore(directory: fixture.directory)
+        let request = try #require(restored.record(id)?.request)
+        let announcements = ["Code, one line.", "Table, 2 columns and 2 rows."]
+        #expect(request.sentences == [prose] + announcements + ["[2]"])
+        #expect(restored.load(id: id, index: 3) != nil)
+        #expect(request.offsets == document.blocks.map { $0.rangeUTF16.location })
+        #expect(fixture.engine.calls == ["A claim."] + announcements)
+        let reader = ReaderModel(loadModelOnInit: false, schedulerPlayer: OfflineTestPlayer(), offlineStore: restored)
+        defer { reader.stop() }
+        reader.modelContext = fixture.container.mainContext
+        try #require(reader.openLibraryItem(item))
+        #expect(reader.isCurrentAudioSaved)
+        #expect(reader.codeBlock(at: 1)?.source == code)
+        #expect(reader.tableBlock(at: 2)?.rawText == table)
+        #expect(reader.spokenText(for: 0) == "A claim.")
+    }
+
+    @Test
     func playbackCacheAndExplicitSavesHaveIndependentSizesAndRemoval() async throws {
         let fixture = try await OfflineFixture()
         defer { fixture.cleanup() }

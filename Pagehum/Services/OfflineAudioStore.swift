@@ -10,16 +10,35 @@ nonisolated struct OfflineAudioRequest: Codable {
     let sentences: [String]
     let offsets: [Int]
     let codeBlocks: [Int: CodeBlock]
+    let tableBlocks: [Int: TableBlock]
+    let spokenTextMappings: [Int: SpokenTextMapping]
 
     static func textIdentifier(_ text: String) -> String {
         SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
     static func identifier(textID: String, voice: String) -> String {
-        textIdentifier("offline-v1|\(voice)|\(textID)")
+        textIdentifier("offline-v2|\(voice)|\(textID)")
     }
 
-    init(text: String, title: String, voice: String, sentences: [String], offsets: [Int], codeBlocks: [Int: CodeBlock]) {
+    var legacyID: String { Self.textIdentifier("offline-v1|\(voice)|\(textID)") }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(String.self, forKey: .id)
+        textID = try values.decode(String.self, forKey: .textID)
+        title = try values.decode(String.self, forKey: .title)
+        voice = try values.decode(String.self, forKey: .voice)
+        sentences = try values.decode([String].self, forKey: .sentences)
+        offsets = try values.decode([Int].self, forKey: .offsets)
+        codeBlocks = try values.decode([Int: CodeBlock].self, forKey: .codeBlocks)
+        tableBlocks = try values.decodeIfPresent([Int: TableBlock].self, forKey: .tableBlocks) ?? [:]
+        spokenTextMappings = try values.decodeIfPresent([Int: SpokenTextMapping].self, forKey: .spokenTextMappings) ?? [:]
+    }
+
+    init(text: String, title: String, voice: String, sentences: [String], offsets: [Int],
+         codeBlocks: [Int: CodeBlock], tableBlocks: [Int: TableBlock] = [:],
+         spokenTextMappings: [Int: SpokenTextMapping] = [:]) {
         textID = Self.textIdentifier(text)
         id = Self.identifier(textID: textID, voice: voice)
         self.title = title
@@ -27,6 +46,8 @@ nonisolated struct OfflineAudioRequest: Codable {
         self.sentences = sentences
         self.offsets = offsets
         self.codeBlocks = codeBlocks
+        self.tableBlocks = tableBlocks
+        self.spokenTextMappings = spokenTextMappings
     }
 }
 
@@ -59,6 +80,16 @@ nonisolated final class OfflineAudioStore: @unchecked Sendable {
             guard let data = try? Data(contentsOf: folder.appendingPathComponent("manifest.json")),
                   var record = try? JSONDecoder().decode(Record.self, from: data),
                   record.request.id == folder.lastPathComponent else { continue }
+            let request = record.request
+            if request.id == request.legacyID {
+                // Keep old downloads visible for removal, but never play or resume them.
+                record.completed = []
+                record.userPaused = true
+                record.failure = "Save audio again from your library to update this download."
+                records[request.id] = record
+                continue
+            }
+            guard request.id == OfflineAudioRequest.identifier(textID: request.textID, voice: request.voice) else { continue }
             let cache = AudioDiskCache(maxBytes: .max, directory: folder.appendingPathComponent("Audio"))
             record.completed = record.completed.filter {
                 record.request.sentences.indices.contains($0) && cache.contains(text: record.request.sentences[$0], voiceKey: record.request.voice + ".npy")
@@ -121,6 +152,10 @@ nonisolated final class OfflineAudioStore: @unchecked Sendable {
             record.completed.insert(index)
             records[id] = record
             try persist(record)
+            if record.isReady, records[record.request.legacyID] != nil {
+                // Reclaim the superseded plain-text narration once its replacement is durable.
+                try? removeRecord(record.request.legacyID)
+            }
             return record
         }
     }
@@ -136,12 +171,14 @@ nonisolated final class OfflineAudioStore: @unchecked Sendable {
     }
 
     func remove(_ id: String) throws {
-        try queue.sync {
-            let folder = directory.appendingPathComponent(id)
-            if FileManager.default.fileExists(atPath: folder.path) { try FileManager.default.removeItem(at: folder) }
-            records[id] = nil
-            caches[id] = nil
-        }
+        try queue.sync { try removeRecord(id) }
+    }
+
+    private func removeRecord(_ id: String) throws {
+        let folder = directory.appendingPathComponent(id)
+        if FileManager.default.fileExists(atPath: folder.path) { try FileManager.default.removeItem(at: folder) }
+        records[id] = nil
+        caches[id] = nil
     }
 
     private func cache(for id: String) -> AudioDiskCache {

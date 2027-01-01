@@ -85,7 +85,8 @@ final class OfflineAudioManager: ObservableObject {
                 for index in request.sentences.indices {
                     guard self.pending.contains(id), self.canPrepare() else { break }
                     if self.store.load(id: id, index: index) != nil { continue }
-                    let audio = await self.generate(request.sentences[index], request.voice)
+                    let text = request.spokenTextMappings[index]?.spokenText ?? request.sentences[index]
+                    let audio = await self.generate(text, request.voice)
                     guard self.pending.contains(id) else { break }
                     if let audio {
                         do {

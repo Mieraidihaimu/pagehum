@@ -26,7 +26,7 @@ struct EPUBTests {
             <div>Loose prose in a <em>div</em>.<p>A para\u{AD}graph<a epub:type="noteref" href="#n1">1</a> with a note.</p>More loose prose.</div>
             <p>Older note<sup><a href="#n2">2</a></sup> and<span epub:type="pagebreak" id="p7">7</span> page.</p>
             <div id="deep"><blockquote><p>Quoted once.</p><p>Quoted twice.</p></blockquote></div>
-            <pre>let a = 1\n\n\n    let b = 2</pre>
+            <pre class="language-swift">let a = 1\n\n\n    let b = 2</pre>
             <script>document.body.textContent = 'TAMPERED';</script></section>
             """),
             // An HTML entity is a fatal error in XHTML, and HTML parsing swallows text after <title/>.
@@ -63,6 +63,49 @@ struct EPUBTests {
         let deeper = text.range(of: "Quoted once.").location
         let two = text.range(of: "Fish").location
         #expect(chapters.map(\.textRange) == [0..<text.length, 0..<two, deeper..<two, two..<text.length])
+    }
+
+    @Test
+    func readsPreformattedVerseAndAnnouncesOnlyMarkedListings() async throws {
+        let url = try makeEPUB(package: Self.package, files: [
+            "OEBPS/text/one.xhtml": page("""
+            <pre>Morning rain\n<em>on the roof</em><br/>then silence.</pre>
+            <pre><code>let answer = 42</code></pre>
+            <pre epub:type="code">print(answer)</pre>
+            """)
+        ])
+        let document = try await EPUBDocumentExtractor().extract(from: url)
+        let poem = "Morning rain\non the roof\nthen silence."
+        #expect(document.blocks.map(\.kind) == [.prose, .code, .code])
+        let segments = ReaderDocumentSentenceProjector.segment(document, splitProse: { [$0] })
+        #expect(segments.sentences == [poem, "Code, one line.", "Code, one line."])
+        #expect(segments.codeBlocks[1]?.source == "let answer = 42")
+    }
+
+    @Test
+    func promotesChildrenOfANonlinearPartWithoutExtendingThePreviousChapter() async throws {
+        let url = try makeEPUB(package: Self.package, files: [
+            "OEBPS/nav.xhtml": page("""
+            <nav epub:type="toc"><ol>
+              <li><a href="text/one.xhtml">One</a></li>
+              <li><a href="notes.xhtml">Part</a><ol>
+                <li><a href="text/chapter%20two.xhtml">Two</a><ol>
+                  <li><a href="text/chapter%20two.xhtml#detail">Detail</a></li>
+                </ol></li>
+              </ol></li>
+              <li><a href="text/chapter%20two.xhtml#end">End</a></li>
+            </ol></nav>
+            """),
+            "OEBPS/notes.xhtml": page("<p>Part title.</p>"),
+            "OEBPS/text/one.xhtml": page("<p>First.</p>"),
+            "OEBPS/text/chapter two.xhtml": page("<p>Second.</p><p id='detail'>Detail.</p><p id='end'>End.</p>")
+        ])
+        let document = try await EPUBDocumentExtractor().extract(from: url)
+        let chapters = try #require(document.chapters)
+        #expect(chapters.map(\.title) == ["One", "Two", "Detail", "End"])
+        #expect(chapters.map(\.depth) == [0, 0, 1, 0])
+        #expect(chapters[0].textRange.upperBound == "First.\n\n".utf16.count)
+        #expect(chapters[1].textRange.upperBound == chapters[3].textRange.lowerBound)
     }
 
     @Test
@@ -134,7 +177,7 @@ struct EPUBTests {
             <nav epub:type="toc"><ol><li><a href="text/one.xhtml">One</a></li>
             <li><a href="text/chapter%20two.xhtml">Two</a></li></ol></nav>
             """),
-            "OEBPS/text/one.xhtml": page("<h1>One</h1><p>First sentence. Second sentence.</p><pre>a\n\n\n\n    b</pre>"),
+            "OEBPS/text/one.xhtml": page("<h1>One</h1><p>First sentence. Second sentence.</p><pre><code>a\n\n\n\n    b</code></pre>"),
             "OEBPS/text/chapter two.xhtml": page("<h1>Two</h1><p>Third sentence.</p>")
         ])
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)

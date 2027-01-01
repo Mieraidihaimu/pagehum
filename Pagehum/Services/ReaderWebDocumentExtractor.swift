@@ -294,12 +294,25 @@ final class ReaderWebDocumentExtractor {
     const CELL = '\uE101';
     const ROW = '\uE102';
 
+    // Readability and the sanitizer strip class and epub:type. Preserve explicit code
+    // semantics using the same markup as a native <pre><code> listing.
+    function markCodeListings(root) {
+        root.querySelectorAll('pre').forEach(pre => {
+            if (pre.querySelector('code')) return;
+            const hints = [pre.getAttribute('class'), pre.getAttribute('epub:type')].join(' ');
+            if (!/(?:^|\s)(?:code|code-block|codeblock|sourcecode|programlisting|language-\S+|lang-\S+)(?:\s|$)/i.test(hints)) return;
+            const code = pre.ownerDocument.createElement('code');
+            code.append(...pre.childNodes);
+            pre.append(code);
+        });
+    }
+
     function kindFor(node) {
         const tag = node.tagName.toLowerCase();
         if (/^h[1-6]$/.test(tag)) return 'heading';
         if (tag === 'li') return 'listItem';
         if (tag === 'blockquote') return 'quote';
-        if (tag === 'pre') return 'code';
+        if (tag === 'pre' && node.querySelector('code')) return 'code';
         if (tag === 'figcaption') return 'imageCaption';
         if (tag === 'table') return 'table';
         return 'prose';
@@ -312,8 +325,12 @@ final class ReaderWebDocumentExtractor {
                 .replace(/^\n+|\n+$/g, '');
         }
 
+        const preformatted = node.tagName.toLowerCase() === 'pre';
         function visit(current) {
-            if (current.nodeType === Node.TEXT_NODE) return current.nodeValue || '';
+            if (current.nodeType === Node.TEXT_NODE) {
+                const text = current.nodeValue || '';
+                return preformatted ? text.replace(/\r\n?|\n/g, BREAK) : text;
+            }
             if (current.nodeType !== Node.ELEMENT_NODE) return '';
             const tag = current.tagName.toLowerCase();
             if (tag === 'br') return BREAK;
@@ -336,7 +353,9 @@ final class ReaderWebDocumentExtractor {
     """#
 
     private static let extractionScript = #"""
-    const parsed = new Readability(document.cloneNode(true), { charThreshold: 100 }).parse();
+    const source = document.cloneNode(true);
+    markCodeListings(source);
+    const parsed = new Readability(source, { charThreshold: 100 }).parse();
     if (!parsed || !parsed.content) {
         throw new Error('No readable content');
     }
