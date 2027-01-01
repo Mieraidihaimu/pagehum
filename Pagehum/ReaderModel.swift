@@ -224,6 +224,10 @@ final class ReaderModel: ObservableObject {
 
     var chapters: [ReaderChapter] { content?.readerDocument?.chapters ?? [] }
 
+    var usesPagedEPUB: Bool {
+        !chapters.isEmpty && content?.readerDocument?.manifest.sourceKind == .epub
+    }
+
     var readerAutoScroll: Bool {
         get { content?.originalPDF == nil ? autoScroll : followPDF }
         set {
@@ -258,7 +262,11 @@ final class ReaderModel: ObservableObject {
         ReaderAppearanceStore.save(appearanceOverrides, to: defaults)
     }
 
-    var sentences: [String] = []
+    // Invalidate pagination when re-segmenting, without comparing a whole book on word updates.
+    private(set) var sentenceRevision = 0
+    var sentences: [String] = [] {
+        didSet { sentenceRevision += 1 }
+    }
     private var sentenceStartOffsetsUTF16: [Int] = []
 
     /// Code blocks lifted out of the spoken stream, keyed by their index in `sentences`.
