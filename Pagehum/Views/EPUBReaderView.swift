@@ -30,6 +30,11 @@ struct EPUBReaderView<Row: View>: View {
                             .transition(.opacity)
                     }
                 }
+                .coordinateSpace(name: "readingFocus")
+                .overlay(alignment: .topLeading) {
+                    ReadingFocusWindow(sentenceFrame: focusFrame, viewport: layout.size)
+                }
+                .onPreferenceChange(ReadingFocusFrameKey.self) { _, frame in focusFrame = frame }
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: page)
                 .onChange(of: layout, initial: true) {
                     pagination = EPUBPagination(
@@ -65,6 +70,11 @@ struct EPUBReaderView<Row: View>: View {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(range, id: \.self, content: row)
             }
+            .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { drag in
+                let delta = drag.translation
+                guard abs(delta.width) > max(48, abs(delta.height) * 1.5) else { return }
+                turn(to: page + (delta.width < 0 ? 1 : -1))
+            }, isEnabled: !isCard)
             .scrollTargetLayout()
             .frame(maxWidth: .infinity, minHeight: size.height, alignment: .topLeading)
             .background {
@@ -79,20 +89,8 @@ struct EPUBReaderView<Row: View>: View {
         // Extra line wraps can push the active row below the estimated page height.
         // Keep the target read-only so inspecting overflow never seeks narration.
         .scrollPosition(id: .constant(Optional(viewModel.currentSentenceIndex)), anchor: .top)
-        .coordinateSpace(name: "readingFocus")
-        .overlay {
-            GeometryReader { geometry in
-                ReadingFocusWindow(sentenceFrame: focusFrame, viewport: geometry.size)
-            }
-        }
-        .onPreferenceChange(ReadingFocusFrameKey.self) { _, frame in focusFrame = frame }
         .scrollBounceBehavior(.basedOnSize)
         .contentShape(Rectangle())
-        .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { drag in
-            let delta = drag.translation
-            guard abs(delta.width) > max(48, abs(delta.height) * 1.5) else { return }
-            turn(to: page + (delta.width < 0 ? 1 : -1))
-        }, isEnabled: !isCard)
     }
 
     private func pageButton(_ label: LocalizedStringKey, icon: String, target: Int) -> some View {
