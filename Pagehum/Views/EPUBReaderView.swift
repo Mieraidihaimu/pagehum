@@ -70,11 +70,6 @@ struct EPUBReaderView<Row: View>: View {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(range, id: \.self, content: row)
             }
-            .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { drag in
-                let delta = drag.translation
-                guard abs(delta.width) > max(48, abs(delta.height) * 1.5) else { return }
-                turn(to: page + (delta.width < 0 ? 1 : -1))
-            }, isEnabled: !isCard)
             .scrollTargetLayout()
             .frame(maxWidth: .infinity, minHeight: size.height, alignment: .topLeading)
             .background {
@@ -85,6 +80,12 @@ struct EPUBReaderView<Row: View>: View {
                         if point.x > size.width * 2 / 3 { turn(to: page + 1) }
                     }
             }
+            .contentShape(Rectangle())
+            .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { drag in
+                let delta = drag.translation
+                guard abs(delta.width) > max(48, abs(delta.height) * 1.5) else { return }
+                turn(to: page + (delta.width < 0 ? 1 : -1))
+            }, isEnabled: !isCard)
         }
         // Extra line wraps can push the active row below the estimated page height.
         // Keep the target read-only so inspecting overflow never seeks narration.
