@@ -34,7 +34,7 @@ struct EPUBReaderView<Row: View>: View {
                 .overlay(alignment: .topLeading) {
                     ReadingFocusWindow(sentenceFrame: focusFrame, viewport: layout.size)
                 }
-                .onPreferenceChange(ReadingFocusFrameKey.self) { _, frame in focusFrame = frame }
+                .onPreferenceChange(ReadingFocusFrameKey.self) { frame in focusFrame = frame }
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: page)
                 .onChange(of: layout, initial: true) {
                     pagination = EPUBPagination(

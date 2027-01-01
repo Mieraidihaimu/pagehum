@@ -175,7 +175,7 @@ struct ReaderView: View {
                     ReadingFocusWindow(sentenceFrame: focusFrame, viewport: geometry.size)
                 }
             }
-            .onPreferenceChange(ReadingFocusFrameKey.self) { _, frame in focusFrame = frame }
+            .onPreferenceChange(ReadingFocusFrameKey.self) { frame in focusFrame = frame }
             .onAppear {
                 if viewModel.readerAutoScroll || keepsPlace, viewModel.currentSentenceIndex > 0 {
                     proxy.scrollTo(viewModel.currentSentenceIndex, anchor: .center)
