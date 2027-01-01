@@ -7,18 +7,20 @@ and import on the other device for a manual transfer. These actions do not enabl
 
 ## Contents and format
 
-The UTF-8 JSON document has `format: "pagehum-library"`, `version: 1`, `exportedAt`, `articles`,
-and `listeningHistory`. All dates use milliseconds since the Unix epoch.
+The UTF-8 JSON document has `format: "pagehum-library"`, `version`, `exportedAt`, `articles`,
+and `listeningHistory`. The version is 2 when the library contains EPUB books and 1 otherwise, so
+earlier releases can still import libraries without books. Both versions can be imported. All dates use milliseconds since the Unix epoch.
 
-Each article contains `title`, optional `sourceURL`, `sourceType` (`url`, `pdf`, `text`),
+Each article contains `title`, optional `sourceURL`, `sourceType` (`url`, `pdf`, `epub`, `text`),
 `fullText`, `dateAdded`, `lastPlayed`, `progressPercent` (0–1), `lastSentenceIndex`, optional
 `playbackTextOffset` (UTF-16), `status` (`queued`, `inProgress`, `completed`), and `isFavorite`.
-Extracted PDF text and code markers are included; the original PDF is not.
+Extracted PDF and EPUB text and code markers are included; the original files are not. Chapter
+lists and the parts already heard are stored in `pdfChapters` and `listenedPDFRanges` for both.
 
 Each history entry contains the original `dateString` (`yyyy-MM-dd`), `date`, and
 `secondsListened`. The original day key is preserved across time zones.
 
-There are no audio files, cache references, offline manifests, model files, original PDFs,
+There are no audio files, cache references, offline manifests, model files, original PDFs or EPUBs,
 session queues, or device preferences in this format. No audio or other attachments are
 read from disk during export. Backups are plain text and contain private saved content and URLs.
 

@@ -211,7 +211,7 @@ struct DesktopLibraryView: View {
         return Table(of: PlaylistItem.self, selection: $selection, sortOrder: $sortOrder) {
             TableColumn("Title", value: \PlaylistItem.title) { item in
                 HStack(spacing: 8) {
-                    Image(systemName: item.sourceType == "url" ? "globe" : "doc.text")
+                    Image(systemName: item.desktopSymbol)
                         .foregroundStyle(DesktopStyle.secondary).frame(width: 16)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
@@ -358,15 +358,12 @@ struct DesktopArticleRow: View {
     @State private var hovering = false
 
     private var progress: Double { min(1, max(0, item.progressPercent)) }
-    private var source: String {
-        if let value = item.sourceURL, let host = URL(string: value)?.host() { return host }
-        return item.sourceType == "pdf" ? "PDF document" : "Pasted text"
-    }
+    private var source: String { item.librarySource }
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 16) {
-                Image(systemName: item.sourceType == "url" ? "globe" : "doc.text")
+                Image(systemName: item.desktopSymbol)
                     .font(.system(size: 18))
                     .foregroundStyle(DesktopStyle.secondary)
                     .frame(width: 40, height: 44)
@@ -402,6 +399,16 @@ struct DesktopArticleRow: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
+    }
+}
+
+private extension PlaylistItem {
+    var desktopSymbol: String {
+        switch sourceType {
+        case "url": "globe"
+        case "epub": "book.closed"
+        default: "doc.text"
+        }
     }
 }
 #endif

@@ -8,6 +8,7 @@ struct ReaderDocumentManifest: Codable, Equatable, Sendable {
     enum SourceKind: String, Codable, Equatable, Sendable {
         case url
         case pdf
+        case epub
         case text
     }
 
@@ -112,11 +113,33 @@ nonisolated struct PDFTextSpan: Codable, Equatable, Sendable {
     var length: Int
 }
 
-nonisolated struct PDFChapter: Codable, Equatable, Sendable {
+nonisolated struct ReaderChapter: Codable, Equatable, Sendable {
+    struct Anchor {
+        let title: String
+        var page: Int? = nil
+        let depth: Int
+        let offset: Int
+    }
+
     let title: String
-    let page: Int
+    /// Only PDFs have fixed pages.
+    var page: Int? = nil
     let depth: Int
     let textRange: Range<Int>
+
+    /// A parent's progress includes its subsections, up to the next sibling or ancestor.
+    static func chapters(from anchors: [Anchor], textLength: Int) -> [ReaderChapter] {
+        var endByDepth: [Int: Int] = [:]
+        var chapters: [ReaderChapter] = []
+        for anchor in anchors.reversed() {
+            let end = (0...anchor.depth).compactMap { endByDepth[$0] }
+                .filter { $0 > anchor.offset }.min() ?? textLength
+            chapters.append(ReaderChapter(title: anchor.title, page: anchor.page, depth: anchor.depth,
+                                          textRange: anchor.offset..<end))
+            endByDepth[anchor.depth] = anchor.offset
+        }
+        return chapters.reversed()
+    }
 }
 
 struct ReaderDocument: Codable, Equatable, Sendable {
@@ -125,7 +148,13 @@ struct ReaderDocument: Codable, Equatable, Sendable {
     let plainText: String
     let blockIndex: ReaderDocumentBlockIndex
     var pdfSpans: [PDFTextSpan]?
-    var pdfChapters: [PDFChapter]?
+    var chapters: [ReaderChapter]?
+
+    /// Saved libraries use the key from when only PDFs had chapters.
+    private enum CodingKeys: String, CodingKey {
+        case manifest, articleHTML, plainText, blockIndex, pdfSpans
+        case chapters = "pdfChapters"
+    }
 
     var blocks: [ReaderDocumentBlock] { blockIndex.blocks }
 

@@ -15,6 +15,7 @@ final class TextExtractor: ContentExtracting {
 
     private var webView: WKWebView?
     private let webDocumentExtractor = ReaderWebDocumentExtractor()
+    private lazy var epubExtractor = EPUBDocumentExtractor(web: webDocumentExtractor)
 
     func extract(from source: ContentSource) async throws -> ReadingContent {
         switch source {
@@ -22,6 +23,15 @@ final class TextExtractor: ContentExtracting {
             return try await extractFromWeb(url)
         case .pdf(let url):
             return try await Self.extractFromPDF(url, title: url.deletingPathExtension().lastPathComponent)
+        case .epub(let url):
+            let document = try await epubExtractor.extract(from: url)
+            return ReadingContent(
+                title: document.manifest.title,
+                body: document.plainText,
+                source: source,
+                byline: document.manifest.byline,
+                readerDocument: document
+            )
         case .text(let text):
             let document = ReaderDocumentBuilder.pastedText(title: "Pasted Text", text: text)
             return ReadingContent(
@@ -363,7 +373,7 @@ final class TextExtractor: ContentExtracting {
         }
         var document = ReaderDocumentBuilder.pdf(title: title, text: extracted.text)
         document.pdfSpans = extracted.spans
-        document.pdfChapters = extracted.chapters
+        document.chapters = extracted.chapters
         let original = PDFOriginal(data: extracted.data, spans: extracted.spans)
         return ReadingContent(title: title, body: document.plainText, source: .pdf(url),
                               readerDocument: document, originalPDF: original)

@@ -152,16 +152,16 @@ struct ReaderModelPlaybackStateTests {
     }
 
     @Test
-    func pdfChapterProgressCreditsOnlyFinishedAudioAndSurvivesReopenAndBackup() async throws {
+    func chapterProgressCreditsOnlyFinishedAudioAndSurvivesReopenAndBackup() async throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: PlaylistItem.self, ListeningRecord.self, configurations: configuration)
         let context = container.mainContext
         let text = "First sentence. Second sentence.\n\nThird sentence. Fourth sentence."
         var document = ReaderDocumentBuilder.pdf(title: "Book", text: text)
         let boundary = (text as NSString).range(of: "Third sentence.").location
-        let first = PDFChapter(title: "First chapter", page: 0, depth: 0, textRange: 0..<boundary)
-        let second = PDFChapter(title: "Second chapter", page: 1, depth: 0, textRange: boundary..<text.utf16.count)
-        document.pdfChapters = [first, second]
+        let first = ReaderChapter(title: "First chapter", page: 0, depth: 0, textRange: 0..<boundary)
+        let second = ReaderChapter(title: "Second chapter", page: 1, depth: 0, textRange: boundary..<text.utf16.count)
+        document.chapters = [first, second]
         let item = PlaylistItem(title: "Book", sourceType: "pdf", fullText: text,
                                 readerDocumentData: try JSONEncoder().encode(document))
         context.insert(item)
@@ -171,7 +171,7 @@ struct ReaderModelPlaybackStateTests {
         let model = makeModel(player: player) { _, format in makeAudio(format: format) }
         model.modelContext = context
         #expect(model.openLibraryItem(item))
-        model.jumpToPDFChapter(second)
+        model.jumpToChapter(second)
         #expect(model.currentSentenceIndex == 2)
         model.play()
         try await waitUntil { player.scheduledCount == 2 }
@@ -190,18 +190,18 @@ struct ReaderModelPlaybackStateTests {
         let reopened = makeModel(player: reopenedPlayer) { _, format in makeAudio(format: format) }
         reopened.modelContext = transferred.mainContext
         #expect(reopened.openLibraryItem(restored))
-        #expect(reopened.pdfChapters == [first, second])
+        #expect(reopened.chapters == [first, second])
         #expect(reopened.listeningProgress(in: second) == partial)
-        reopened.jumpToPDFChapter(first)
+        reopened.jumpToChapter(first)
         #expect(reopened.currentSentenceIndex == 0)
-        reopened.jumpToPDFChapter(second)
+        reopened.jumpToChapter(second)
         #expect(reopened.currentSentenceIndex == 3)
         reopened.play()
         try await waitUntil { reopenedPlayer.scheduledCount == 1 }
         reopenedPlayer.completeNext()
         #expect(reopened.listeningProgress(in: first) == 0)
         #expect(reopened.listeningProgress(in: second) == 1)
-        reopened.jumpToPDFChapter(second)
+        reopened.jumpToChapter(second)
         #expect(reopened.currentSentenceIndex == 2)
         #expect(reopened.listeningProgress(in: second) == 1)
     }

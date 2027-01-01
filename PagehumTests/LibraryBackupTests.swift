@@ -139,7 +139,7 @@ struct LibraryBackupTests {
         #expect(item.title == "Existing")
         #expect(!target.mainContext.hasChanges)
         backup.articles = [article]
-        backup.version = 2
+        backup.version = 3
         #expect(throws: (any Error).self) { try LibraryBackupStore.merge(backup, into: target.mainContext) }
         #expect(item.title == "Existing")
         #expect(throws: (any Error).self) { try LibraryBackup.decode(Data("{\"unrelated\":true}".utf8)) }

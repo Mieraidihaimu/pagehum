@@ -11,7 +11,7 @@ This is the Pagehum Xcode project. See README.md and CONTRIBUTING.md for build, 
 ### Content Flow
 
 ```
-URL / PDF / pasted text
+URL / PDF / EPUB / pasted text
     ↓
 TextExtractor.extract()          → ReadingContent { title, body, source, byline, siteName }
     ↓
@@ -24,10 +24,10 @@ updateWordHighlight() ──timer──  maps elapsed wall-clock × speed → cu
 
 ### Content Source Routing
 
-`ContentSource` (in `ReadingContent.swift`) has three cases: `.url(URL)`, `.pdf(URL)`, `.text(String)`.
+`ContentSource` (in `ReadingContent.swift`) has four cases: `.url(URL)`, `.pdf(URL)`, `.epub(URL)`, `.text(String)`.
 
 - **URL sources** → `WebReaderView` (shows live WKWebView + TTS controls overlay)
-- **PDF / text sources** → `ReaderView` (sentence-by-sentence LazyVStack reader)
+- **PDF / EPUB / text sources** → `ReaderView` (sentence-by-sentence LazyVStack reader)
 
 Routing happens in `HomeView.navigationDestination` and `PlaylistView.navigationDestination` via `content?.source.webURL`.
 
@@ -98,6 +98,8 @@ The app group ID `group.com.mieraidihaimu.pagehum` must match in the app’s `Pa
 | `Views/PlaylistView.swift` | Library of saved/in-progress/completed articles |
 | `Views/PlaybackControlsView.swift` | Expandable/minimizable transport controls |
 | `Views/SettingsView.swift` | Speed, text size, voice picker, cache management |
-| `Services/TextExtractor.swift` | URL (Readability-style JS), PDF, plain text extraction |
+| `Services/TextExtractor.swift` | URL (Readability-style JS), PDF, EPUB, plain text extraction |
+| `Services/EPUBPackage.swift` | Reads an EPUB archive: metadata, reading order, table of contents, DRM check |
+| `Services/EPUBDocumentExtractor.swift` | Turns EPUB chapters into a `ReaderDocument` with a chapter list |
 | `Services/AudioCacheManager.swift` | On-disk M4A cache directory management |
 | `PagehumShare/ShareViewController.swift` | Share Extension for receiving URLs from other apps |

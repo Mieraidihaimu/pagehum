@@ -19,17 +19,20 @@ struct ReaderView: View {
         return min(720, max(600, 560 + CGFloat(viewModel.textSize - 16) * 8))
     }
 
+    /// Long documents open at the saved position and keep showing it while paused.
+    private var keepsPlace: Bool { viewModel.content?.originalPDF != nil || !viewModel.chapters.isEmpty }
+
     var body: some View {
         ZStack(alignment: .bottom) {
             if viewModel.content != nil {
                 if let original = viewModel.content?.originalPDF, original.document != nil {
                     PDFReaderView(viewModel: viewModel, original: original) { transcript }
                         .id(ObjectIdentifier(original))
-                } else if !viewModel.pdfChapters.isEmpty {
+                } else if !viewModel.chapters.isEmpty {
                     VStack(spacing: 0) {
                         HStack {
                             Spacer()
-                            PDFChapterButton(viewModel: viewModel)
+                            ChapterButton(viewModel: viewModel)
                         }
                         .padding(12)
                         .background(AppTheme.canvas)
@@ -121,7 +124,8 @@ struct ReaderView: View {
                                 currentWord: index == viewModel.currentSentenceIndex ? viewModel.currentWordText : "",
                                 currentTokenIndex: index == viewModel.currentSentenceIndex ? viewModel.currentTokenIndex : -1,
                                 textSize: viewModel.textSize,
-                                highlightWhenPaused: viewModel.content?.originalPDF != nil
+                                highlightWhenPaused: keepsPlace,
+                                isHeading: viewModel.isHeading(at: index)
                             )
                             .id(index)
                             .contentShape(Rectangle())
@@ -137,7 +141,7 @@ struct ReaderView: View {
             }
             .background(AppTheme.canvas)
             .onAppear {
-                if viewModel.readerAutoScroll || viewModel.content?.originalPDF != nil, viewModel.currentSentenceIndex > 0 {
+                if viewModel.readerAutoScroll || keepsPlace, viewModel.currentSentenceIndex > 0 {
                     proxy.scrollTo(viewModel.currentSentenceIndex, anchor: .center)
                 }
             }
@@ -147,7 +151,7 @@ struct ReaderView: View {
                     proxy.scrollTo(newIndex, anchor: .center)
                 }
             }
-            .onChange(of: viewModel.pdfChapterJump) {
+            .onChange(of: viewModel.chapterJump) {
                 proxy.scrollTo(viewModel.currentSentenceIndex, anchor: .center)
             }
             .onChange(of: viewModel.readerAutoScroll) { _, enabled in
@@ -171,10 +175,11 @@ struct SentenceView: View {
     let currentTokenIndex: Int
     var textSize: Double = 17
     var highlightWhenPaused = false
+    var isHeading = false
     @ScaledMetric(relativeTo: .body) private var fontScale: CGFloat = 1
 
     private var readerFont: Font {
-        .system(size: CGFloat(textSize) * fontScale, design: .serif)
+        .system(size: CGFloat(textSize) * fontScale * (isHeading ? 1.3 : 1), weight: isHeading ? .bold : .regular, design: .serif)
     }
 
     private var lineSpacing: CGFloat { CGFloat(textSize) * fontScale * 0.5 }
@@ -190,6 +195,8 @@ struct SentenceView: View {
             }
         }
         .lineSpacing(lineSpacing)
+        .padding(.top, isHeading ? CGFloat(textSize) * 0.8 : 0)
+        .accessibilityAddTraits(isHeading ? .isHeader : [])
         .padding(.vertical, CGFloat(textSize) * 0.35)
         .padding(.horizontal, 8)
         .background(

@@ -172,7 +172,7 @@ struct PDFTextExtractorTests {
         let model = ReaderModel(loadModelOnInit: false)
         defer { model.cleanup() }
         model.modelContext = container.mainContext
-        await model.loadPDF(url)
+        await model.loadFile(url)
         try FileManager.default.removeItem(at: url)
         #expect(model.sentences.count == 4)
         model.seekToSentence(2)

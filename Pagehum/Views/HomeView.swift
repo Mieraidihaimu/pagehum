@@ -128,7 +128,7 @@ struct HomeView: View {
             }
             #endif
         }
-        .fileImporter(isPresented: $showFilePicker, allowedContentTypes: [.pdf], allowsMultipleSelection: false) { result in
+        .fileImporter(isPresented: $showFilePicker, allowedContentTypes: [.pdf, .epub], allowsMultipleSelection: false) { result in
             handleFileSelection(result)
         }
         .alert("Error", isPresented: .init(
@@ -233,9 +233,9 @@ struct HomeView: View {
                         .font(.title3)
                         .foregroundStyle(AppTheme.accentPrimary)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Choose PDF")
+                        Text("Choose PDF or EPUB")
                             .font(.subheadline.weight(.medium))
-                        Text("Supports two-column papers with selectable text")
+                        Text("PDFs with selectable text and books without DRM")
                             .font(.caption)
                             .foregroundStyle(AppTheme.textSecondary)
                     }
@@ -376,7 +376,7 @@ struct HomeView: View {
                 viewModel.errorMessage = "Cannot access file"; return
             }
             Task {
-                await viewModel.loadPDF(url)
+                await viewModel.loadFile(url)
                 url.stopAccessingSecurityScopedResource()
                 if viewModel.errorMessage == nil, viewModel.librarySaveError == nil, viewModel.content != nil { showImportedContent() }
             }

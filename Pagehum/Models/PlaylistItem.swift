@@ -29,7 +29,11 @@ final class PlaylistItem {
 
     var librarySource: String {
         if let sourceURL, let host = URL(string: sourceURL)?.host() { return host }
-        return sourceType == "pdf" ? String(localized: "PDF document") : String(localized: "Pasted text")
+        return switch sourceType {
+        case "pdf": String(localized: "PDF document")
+        case "epub": String(localized: "EPUB book")
+        default: String(localized: "Pasted text")
+        }
     }
 
     var libraryProgress: Double {

@@ -835,6 +835,7 @@ struct PlaylistRowView: View {
         switch item.sourceType {
         case "url": return "globe"
         case "pdf": return "doc.richtext"
+        case "epub": return "book.closed"
         default: return "text.alignleft"
         }
     }

@@ -44,8 +44,8 @@ struct PDFReaderView<Transcript: View>: View {
                             .help("Zoom in")
                         #endif
                     }
-                    if !viewModel.pdfChapters.isEmpty {
-                        PDFChapterButton(viewModel: viewModel)
+                    if !viewModel.chapters.isEmpty {
+                        ChapterButton(viewModel: viewModel)
                     }
                     Toggle("Follow playback", systemImage: viewModel.followPDF ? "location.fill" : "location", isOn: $viewModel.followPDF)
                         .toggleStyle(.button)
@@ -79,7 +79,7 @@ struct PDFReaderView<Transcript: View>: View {
             let index = document.index(for: page)
             if index != NSNotFound { pageNumber = index + 1 }
         }
-        .onChange(of: viewModel.pdfChapterJump) {
+        .onChange(of: viewModel.chapterJump) {
             guard let view = viewport.view, let range = viewModel.currentSentenceRange,
                   let selection = original.selections(for: range).first, let page = selection.pages.first else { return }
             view.go(to: selection.bounds(for: page).insetBy(dx: -4, dy: -24), on: page)
@@ -87,13 +87,13 @@ struct PDFReaderView<Transcript: View>: View {
     }
 }
 
-struct PDFChapterButton: View {
+struct ChapterButton: View {
     @ObservedObject var viewModel: ReaderModel
     @State private var isPresented = false
     @State private var expanded: Set<Int> = []
     @State private var search = ""
 
-    private var chapters: [PDFChapter] { viewModel.pdfChapters }
+    private var chapters: [ReaderChapter] { viewModel.chapters }
     private var query: String { search.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private var visibleIndices: [Int] {
@@ -162,16 +162,18 @@ struct PDFChapterButton: View {
                 .accessibilityLabel(isExpanded ? "Hide subsections" : "Show subsections")
             }
             Button {
-                viewModel.jumpToPDFChapter(chapter)
+                viewModel.jumpToChapter(chapter)
                 isPresented = false
             } label: {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(chapter.title)
                             .font(.body)
-                        Text("Page \(chapter.page + 1)")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        if let page = chapter.page {
+                            Text("Page \(page + 1)")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                     Spacer(minLength: 4)
                     Text(percentage)
