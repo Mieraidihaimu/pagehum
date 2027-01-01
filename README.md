@@ -14,7 +14,7 @@ A native reader for Mac and iPhone, with local speech generation and a Mac comma
 
 </div>
 
-Turn articles, PDFs, and pasted text into a listening library. Follow along while Pagehum reads, queue up your next article, or export narration from the terminal as M4A or WAV.
+Turn articles, PDFs, EPUB books, and pasted text into a listening library. Follow along while Pagehum reads, queue up your next article, or export narration from the terminal as M4A or WAV.
 
 Speech is generated on your device using **Kokoro and Apple's MLX framework**. No speech API key or cloud TTS service is required. Web imports, tech blog discovery, daily paper listings and PDF downloads use the network. Saved documents and voices work locally.
 
@@ -28,9 +28,10 @@ Speech is generated on your device using **Kokoro and Apple's MLX framework**. N
 
 ## What you can do
 
-- **Listen to your reading list.** Import a web article, PDF, or pasted text into the app.
+- **Listen to your reading list.** Import a web article, PDF, EPUB book, or pasted text into the app.
 - **Browse arXiv papers.** Open **Add → Browse arXiv papers**. **Top** shows the current month’s papers from [Hugging Face](https://huggingface.co/papers), with the most upvoted papers first. **Classics** offers a small selection in AI and physics. Search the collection by title, author or arXiv ID, expand a summary, then choose **Download PDF** to save and open the paper in Pagehum. In-app arXiv imports support PDFs up to 64 MB with selectable text.
 - **Listen to research papers.** Choose a PDF with selectable text. Pagehum detects two-column layouts, reads the left column first, and joins sentences across lines and pages. Audio-Clean skips numbered citations during speech. Scans need text recognition before import.
+- **Listen to books.** Choose an EPUB without DRM in **Add → File**. Pagehum reads the chapters in order, skips page numbers and note markers, and lists the book’s table of contents so you can jump between chapters and see how much of each you have heard.
 - **Read along.** Use the reader, playback controls, and text highlighting.
 - **Check figures while listening.** Newly imported PDFs open in **Original PDF**. Tap or click a word to play from that sentence. Choose **Reader** for the extracted text or **Split** in a wide window to compare both. Turn off **Follow playback** with the arrow button to zoom in on a graph without the page scrolling away. Turn it back on to return to the current sentence.
 - **Keep a library and queue.** Search saved content and choose what plays next.
@@ -113,9 +114,9 @@ JSON file. Choose iCloud Drive in the file picker to make it available on anothe
 then use **Import Library Backup** there. Import previews the record counts before merging
 and pauses playback when you confirm.
 
-The backup includes saved article/PDF text, source links or PDF names, dates, favorites,
+The backup includes saved article/PDF/book text, source links or file names, dates, favorites,
 completion status, sentence/text resume positions, and daily listening totals. It excludes
-audio files, voice weights, original PDF files, playback queues, and device preferences.
+audio files, voice weights, original PDF and EPUB files, playback queues, and device preferences.
 Backups contain your saved text and history, so store them somewhere you trust.
 
 Import preserves existing posts and matches on source type, source URL/name, and exact text.
@@ -152,7 +153,7 @@ See the [CLI guide](docs/CLI.md) for all options and verification commands.
 ## How it works
 
 ```text
-Article URL / PDF / text           Text / file / stdin / URL
+Article URL / PDF / EPUB / text    Text / file / stdin / URL
            │                                 │
      Native SwiftUI reader              pagehum CLI
            │                                 │
@@ -168,6 +169,7 @@ Article URL / PDF / text           Text / file / stdin / URL
 ## Current limits
 
 - Web extraction can fail on dynamic, blocked, or non-article pages. It does not bypass login or paywalls.
+- EPUB books are saved as text, without their images. Books protected by DRM and books made only of page images can’t be imported. The CLI does not read EPUB files.
 - Tech blog discovery runs on request.
 - English is the supported CLI language set. Voice quality and pronunciation depend on the model and input.
 - This is an early project. See [contribution and test notes](CONTRIBUTING.md) before working on playback or packaging.
@@ -182,6 +184,6 @@ If Pagehum helps you get through your reading list, a star helps others discover
 
 Pagehum builds on [mlalma/KokoroTestApp](https://github.com/mlalma/KokoroTestApp). It extends that foundation with a reading library, article extraction, listening queues, a desktop interface, and CLI audio export.
 
-Thanks to [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), [Kokoro iOS](https://github.com/mlalma/kokoro-ios), [MLX Swift](https://github.com/ml-explore/mlx-swift), [MisakiSwift](https://github.com/mlalma/MisakiSwift), [MLXUtilsLibrary](https://github.com/mlalma/MLXUtilsLibrary), and [Swift Argument Parser](https://github.com/apple/swift-argument-parser). The reader includes Mozilla Readability and DOMPurify with their license files.
+Thanks to [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), [Kokoro iOS](https://github.com/mlalma/kokoro-ios), [MLX Swift](https://github.com/ml-explore/mlx-swift), [MisakiSwift](https://github.com/mlalma/MisakiSwift), [MLXUtilsLibrary](https://github.com/mlalma/MLXUtilsLibrary), [ZIPFoundation](https://github.com/weichsel/ZIPFoundation), and [Swift Argument Parser](https://github.com/apple/swift-argument-parser). The reader includes Mozilla Readability and DOMPurify with their license files.
 
 Pagehum source is licensed under [Apache-2.0](LICENSE). See [NOTICE](NOTICE) for provenance; dependencies and model assets retain their respective licenses.

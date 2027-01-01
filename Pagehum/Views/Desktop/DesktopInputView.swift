@@ -65,15 +65,15 @@ struct DesktopInputView: View {
                 DesktopArticleRow(item: continueItem, action: { openItem(continueItem) })
             }
         }
-        .fileImporter(isPresented: $showFilePicker, allowedContentTypes: [.pdf]) { result in
+        .fileImporter(isPresented: $showFilePicker, allowedContentTypes: [.pdf, .epub]) { result in
             switch result {
             case .success(let file):
                 guard file.startAccessingSecurityScopedResource() else {
-                    viewModel.errorMessage = "This PDF couldn’t be accessed. Choose it again."; return
+                    viewModel.errorMessage = "This file couldn’t be accessed. Choose it again."; return
                 }
                 Task {
                     defer { file.stopAccessingSecurityScopedResource() }
-                    await viewModel.loadPDF(file)
+                    await viewModel.loadFile(file)
                     finishOpening()
                 }
             case .failure(let error): viewModel.errorMessage = error.localizedDescription
@@ -118,8 +118,8 @@ struct DesktopInputView: View {
             }
         case .file:
             VStack(alignment: .leading, spacing: 16) {
-                Text("Open a PDF with selectable text, including two-column papers.").foregroundStyle(DesktopStyle.secondary)
-                Button { showFilePicker = true } label: { Label("Choose PDF…", systemImage: "doc") }
+                Text("Open an EPUB book without DRM, or a PDF with selectable text.").foregroundStyle(DesktopStyle.secondary)
+                Button { showFilePicker = true } label: { Label("Choose File…", systemImage: "doc") }
                     .buttonStyle(DesktopButtonStyle(primary: true))
                     .disabled(viewModel.isLoading)
             }

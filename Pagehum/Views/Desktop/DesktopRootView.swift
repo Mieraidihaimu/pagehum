@@ -417,7 +417,7 @@ struct DesktopRootView: View {
             } else {
                 ContentUnavailableView {
                     Label("Your next listen starts here", systemImage: "headphones")
-                } description: { Text("Open an article, a PDF, or a piece of text.") }
+                } description: { Text("Open an article, a book, a PDF, or a piece of text.") }
                 actions: { Button("Add content") { page = .home }.buttonStyle(DesktopButtonStyle(primary: true)) }
             }
         case .offlineAudio:

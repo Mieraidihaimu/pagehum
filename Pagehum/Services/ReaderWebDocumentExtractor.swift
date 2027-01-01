@@ -47,6 +47,26 @@ final class ReaderWebDocumentExtractor {
         )
     }
 
+    /// Runs `body` with a function that calls `script` on a blank page. DOMPurify and the shared
+    /// projection are in scope for `script`, which stays loaded for the lifetime of the page.
+    func withBlankPage<Result>(
+        running script: String,
+        _ body: (_ call: (_ function: String, _ arguments: [String: Any]) async throws -> Any?) async throws -> Result
+    ) async throws -> Result {
+        let webView = makeWebView()
+        defer { detachFromHostWindow(webView) }
+        try await load(webView) {
+            webView.loadHTMLString("<!doctype html>", baseURL: nil)
+        }
+        func call(_ function: String, _ arguments: [String: Any]) async throws -> Any? {
+            try await webView.callAsyncJavaScript(function, arguments: arguments, in: nil, contentWorld: Self.contentWorld)
+        }
+        _ = try await call([
+            try resourceScript(named: "DOMPurify.min", extension: "js"), Self.projectionScript, script, "return true;"
+        ].joined(separator: "\n"), [:])
+        return try await body(call)
+    }
+
     // WKWebView navigation callbacks (`didFinish`) frequently never fire on iOS when the
     // view isn't attached to a window — many modern pages gate loading on visibility /
     // layout / IntersectionObserver signals that require a real view hierarchy. We host
@@ -115,6 +135,8 @@ final class ReaderWebDocumentExtractor {
         let script = try resourceScript(named: "Readability", extension: "js")
             + "\n"
             + resourceScript(named: "DOMPurify.min", extension: "js")
+            + "\n"
+            + Self.projectionScript
             + "\n"
             + Self.extractionScript
         guard let json = try await webView.callAsyncJavaScript(
@@ -242,13 +264,9 @@ final class ReaderWebDocumentExtractor {
     });
     """#
 
-    private static let extractionScript = #"""
-    const parsed = new Readability(document.cloneNode(true), { charThreshold: 100 }).parse();
-    if (!parsed || !parsed.content) {
-        throw new Error('No readable content');
-    }
-
-    const sanitized = DOMPurify.sanitize(parsed.content, {
+    /// The sanitizer allowlist and text projection shared by web articles and books.
+    private static let projectionScript = #"""
+    const sanitizerOptions = {
         ALLOWED_TAGS: [
             'article', 'section', 'main', 'div', 'span',
             'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'br', 'hr',
@@ -270,22 +288,7 @@ final class ReaderWebDocumentExtractor {
         ALLOW_ARIA_ATTR: false,
         SANITIZE_DOM: true,
         SANITIZE_NAMED_PROPS: true
-    });
-
-    const template = document.createElement('template');
-    template.innerHTML = sanitized;
-    const article = document.createElement('article');
-    article.setAttribute('data-pagehum-schema-version', '1');
-    article.appendChild(template.content);
-
-    const selector = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,pre,figcaption,table';
-    const candidates = Array.from(article.querySelectorAll(selector)).filter(node => {
-        for (let parent = node.parentElement; parent && parent !== article; parent = parent.parentElement) {
-            if (parent.matches(selector)) return false;
-        }
-        return true;
-    });
-    if (candidates.length === 0) candidates.push(article);
+    };
 
     const BREAK = '\uE100';
     const CELL = '\uE101';
@@ -330,6 +333,30 @@ final class ReaderWebDocumentExtractor {
             .replace(/\t+\n/g, '\n')
             .trim();
     }
+    """#
+
+    private static let extractionScript = #"""
+    const parsed = new Readability(document.cloneNode(true), { charThreshold: 100 }).parse();
+    if (!parsed || !parsed.content) {
+        throw new Error('No readable content');
+    }
+
+    const sanitized = DOMPurify.sanitize(parsed.content, sanitizerOptions);
+
+    const template = document.createElement('template');
+    template.innerHTML = sanitized;
+    const article = document.createElement('article');
+    article.setAttribute('data-pagehum-schema-version', '1');
+    article.appendChild(template.content);
+
+    const selector = 'h1,h2,h3,h4,h5,h6,p,li,blockquote,pre,figcaption,table';
+    const candidates = Array.from(article.querySelectorAll(selector)).filter(node => {
+        for (let parent = node.parentElement; parent && parent !== article; parent = parent.parentElement) {
+            if (parent.matches(selector)) return false;
+        }
+        return true;
+    });
+    if (candidates.length === 0) candidates.push(article);
 
     const blocks = [];
     candidates.forEach(node => {

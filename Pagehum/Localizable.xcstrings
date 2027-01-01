@@ -347,8 +347,15 @@
     "Add an article or choose one from your library." : {
 
     },
-    "Add an article, a PDF or your own text." : {
-
+    "Add an article, a book, a PDF or your own text." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加文章、图书、PDF 或你自己的文字。"
+          }
+        }
+      }
     },
     "Add content" : {
 
@@ -567,18 +574,25 @@
     "Choose articles to import" : {
 
     },
-    "Choose PDF" : {
+    "Choose File…" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择 PDF"
+            "value" : "选择文件…"
           }
         }
       }
     },
-    "Choose PDF…" : {
-
+    "Choose PDF or EPUB" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择 PDF 或 EPUB"
+          }
+        }
+      }
     },
     "Choose this article to import" : {
 
@@ -821,6 +835,16 @@
     },
     "Enter a web link like example.com/article." : {
 
+    },
+    "EPUB book" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EPUB 图书"
+          }
+        }
+      }
     },
     "Error" : {
       "localizations" : {
@@ -1391,23 +1415,30 @@
     "Only Pagehum’s copies will be removed. For files imported from your device, you’ll need the original files to see the PDF pages again." : {
 
     },
-    "Open →" : {
-
-    },
-    "Open a local copy or download its PDF again." : {
-
-    },
-    "Open a PDF with selectable text, including two-column papers." : {
+    "Open an article, a book, a PDF, or a piece of text." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开带有可选取文本的 PDF，支持双栏论文。"
+            "value" : "打开文章、图书、PDF 或一段文字。"
           }
         }
       }
     },
-    "Open an article, a PDF, or a piece of text." : {
+    "Open an EPUB book without DRM, or a PDF with selectable text." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开无 DRM 保护的 EPUB 图书，或带有可选取文本的 PDF。"
+          }
+        }
+      }
+    },
+    "Open →" : {
+
+    },
+    "Open a local copy or download its PDF again." : {
 
     },
     "Open article" : {
@@ -1551,21 +1582,21 @@
     "Paused" : {
 
     },
-    "PDF" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PDF"
-          }
-        }
-      }
-    },
     "PDF copies you import or download will appear here." : {
 
     },
     "PDF document" : {
 
+    },
+    "PDFs with selectable text and books without DRM" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "支持带有可选取文本的 PDF 和无 DRM 保护的图书"
+          }
+        }
+      }
     },
     "Play" : {
 
@@ -2095,16 +2126,6 @@
     "Summary" : {
 
     },
-    "Supports two-column papers with selectable text" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "支持带有可选取文本的双栏论文"
-          }
-        }
-      }
-    },
     "System" : {
 
     },
@@ -2177,6 +2198,46 @@
     },
     "The remaining saves are still selected. Try deleting them again." : {
 
+    },
+    "This book contains too much text to import." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此图书的文字过多，无法导入。"
+          }
+        }
+      }
+    },
+    "This book has no readable text. Books made only of page images aren’t supported." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此图书没有可读文本。不支持仅由页面图片组成的图书。"
+          }
+        }
+      }
+    },
+    "This book is protected by DRM. Pagehum can only open EPUBs without copy protection." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此图书受 DRM 保护。Pagehum 只能打开没有版权保护的 EPUB。"
+          }
+        }
+      }
+    },
+    "This EPUB is damaged or isn’t a valid book file." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 EPUB 已损坏，或不是有效的图书文件。"
+          }
+        }
+      }
     },
     "This is the last article. Playback stops when it finishes." : {
 

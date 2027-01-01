@@ -307,7 +307,7 @@ is trustworthy for long sessions.
 Do not build these until daily use reveals a repeated need:
 
 - OCR and camera capture.
-- EPUB and DOCX import.
+- DOCX import.
 - RSS feeds and newsletter forwarding.
 - Cloud accounts and cross-device sync.
 - AI summaries, chat, quizzes, or recommendations.

@@ -13,6 +13,8 @@
 		529799662F2FD51000435877 /* KokoroSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 529799652F2FD51000435877 /* KokoroSwift */; };
 		529799672F2FD53500435877 /* KokoroSwift in Embed Frameworks */ = {isa = PBXBuildFile; productRef = 529799652F2FD51000435877 /* KokoroSwift */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		529799682F2FD60000435877 /* SpeechCore in Frameworks */ = {isa = PBXBuildFile; productRef = 529799692F2FD60000435877 /* SpeechCore */; };
+		E9B0000000000000000000A1 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = E9B0000000000000000000A2 /* ZIPFoundation */; };
+		E9B0000000000000000000A4 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = E9B0000000000000000000A5 /* ZIPFoundation */; };
 		52CA91A62E8A6D4D00C7951A /* kokoro-v1_0.safetensors in Resources */ = {isa = PBXBuildFile; fileRef = 52CA91A52E8A6D4D00C7951A /* kokoro-v1_0.safetensors */; };
 		52E385B32E9EDABD00B10D6C /* voices.npz in Resources */ = {isa = PBXBuildFile; fileRef = 52E385B22E9EDABD00B10D6C /* voices.npz */; };
 		54A1B989973C80365A7CED4B /* Pagehum/Models/CodeBlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 949A82071447BC383214C4E9 /* Pagehum/Models/CodeBlock.swift */; };
@@ -140,6 +142,7 @@
 			files = (
 				529799662F2FD51000435877 /* KokoroSwift in Frameworks */,
 				529799682F2FD60000435877 /* SpeechCore in Frameworks */,
+				E9B0000000000000000000A1 /* ZIPFoundation in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -164,6 +167,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E9B0000000000000000000A4 /* ZIPFoundation in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -252,6 +256,7 @@
 			packageProductDependencies = (
 				529799652F2FD51000435877 /* KokoroSwift */,
 				529799692F2FD60000435877 /* SpeechCore */,
+				E9B0000000000000000000A2 /* ZIPFoundation */,
 			);
 			productName = Pagehum;
 			productReference = 5247E6922E8A5478003F2FA4 /* Pagehum.app */;
@@ -297,6 +302,7 @@
 			);
 			name = PagehumTests;
 			packageProductDependencies = (
+				E9B0000000000000000000A5 /* ZIPFoundation */,
 			);
 			productName = PagehumTests;
 			productReference = A10000000000000000000003 /* PagehumTests.xctest */;
@@ -362,6 +368,7 @@
 				7E5A3820022665BFE952D8F0 /* XCRemoteSwiftPackageReference "swift-argument-parser" */,
 				529799642F2FD51000435877 /* XCRemoteSwiftPackageReference "kokoro-ios" */,
 				5297996B2F2FD60000435877 /* XCRemoteSwiftPackageReference "MLXUtilsLibrary" */,
+				E9B0000000000000000000A3 /* XCRemoteSwiftPackageReference "ZIPFoundation" */,
 				C0DE5EC0C0DE5EC0C0DE5EC0 /* XCLocalSwiftPackageReference "Packages/SpeechCore" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -943,6 +950,14 @@
 				version = 1.5.0;
 			};
 		};
+		E9B0000000000000000000A3 /* XCRemoteSwiftPackageReference "ZIPFoundation" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/weichsel/ZIPFoundation.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.9.20;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -970,6 +985,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = C0DE5EC0C0DE5EC0C0DE5EC0 /* XCLocalSwiftPackageReference "Packages/SpeechCore" */;
 			productName = SpeechCore;
+		};
+		E9B0000000000000000000A2 /* ZIPFoundation */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E9B0000000000000000000A3 /* XCRemoteSwiftPackageReference "ZIPFoundation" */;
+			productName = ZIPFoundation;
+		};
+		E9B0000000000000000000A5 /* ZIPFoundation */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E9B0000000000000000000A3 /* XCRemoteSwiftPackageReference "ZIPFoundation" */;
+			productName = ZIPFoundation;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

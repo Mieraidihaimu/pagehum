@@ -72,7 +72,7 @@ struct ImportHeader: View {
                 Text("Listen to your reading list")
                     .font(.system(size: 34, weight: .bold, design: .serif))
                     .accessibilityAddTraits(.isHeader)
-                Text("Add an article, a PDF or your own text.")
+                Text("Add an article, a book, a PDF or your own text.")
                     .font(.system(size: 15))
                     .foregroundStyle(AppTheme.textSecondary)
                 #else
@@ -154,7 +154,7 @@ private extension HomeView.InputTab {
     var title: LocalizedStringKey {
         switch self {
         case .url: "Link"
-        case .file: "PDF"
+        case .file: "File"
         case .text: "Text"
         }
     }
@@ -162,7 +162,7 @@ private extension HomeView.InputTab {
     var symbol: String {
         switch self {
         case .url: "link"
-        case .file: "doc.richtext"
+        case .file: "doc"
         case .text: "text.alignleft"
         }
     }

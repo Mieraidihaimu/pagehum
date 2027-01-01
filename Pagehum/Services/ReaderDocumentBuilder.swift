@@ -18,24 +18,57 @@ enum ReaderDocumentBuilder {
         text sourceText: String,
         createdAt: Date = Date()
     ) -> ReaderDocument {
-        prose(sourceKind: .text, title: title, text: sourceText, createdAt: createdAt)
+        prose(sourceKind: .text, title: title, paragraphs: paragraphs(in: sourceText), createdAt: createdAt)
     }
 
     static func pdf(title: String, text: String) -> ReaderDocument {
-        prose(sourceKind: .pdf, title: title, text: text, createdAt: Date())
+        prose(sourceKind: .pdf, title: title, paragraphs: paragraphs(in: text), createdAt: Date())
+    }
+
+    static func epub(
+        title: String,
+        articleHTML: String,
+        projectedBlocks: [ReaderDocumentProjectedBlock],
+        byline: String?,
+        language: String?,
+        direction: String?
+    ) -> ReaderDocument {
+        build(
+            sourceKind: .epub,
+            title: title,
+            articleHTML: articleHTML,
+            projectedBlocks: projectedBlocks,
+            createdAt: Date(),
+            byline: byline,
+            language: language,
+            direction: direction
+        )
+    }
+
+    /// Rebuild a book from backed-up text. Chapter ranges are offsets into that exact text,
+    /// so blank lines inside code stay in place instead of being normalized.
+    static func epub(title: String, restoredText: String) -> ReaderDocument {
+        var pieces: [String] = []
+        for piece in restoredText.components(separatedBy: blockSeparator) {
+            if piece.allSatisfy(\.isWhitespace), let previous = pieces.popLast() {
+                pieces.append(previous + blockSeparator + piece)
+            } else {
+                pieces.append(piece)
+            }
+        }
+        return prose(sourceKind: .epub, title: title, paragraphs: pieces, createdAt: Date())
     }
 
     private static func prose(
         sourceKind: ReaderDocumentManifest.SourceKind,
         title: String,
-        text: String,
+        paragraphs: [String],
         createdAt: Date
     ) -> ReaderDocument {
-        let paragraphTexts = paragraphs(in: text)
         var htmlBlocks: [String] = []
         var projectedBlocks: [ReaderDocumentProjectedBlock] = []
 
-        for (index, paragraph) in paragraphTexts.enumerated() {
+        for (index, paragraph) in paragraphs.enumerated() {
             let blockID = String(format: "block-%06d", index + 1)
             projectedBlocks.append(ReaderDocumentProjectedBlock(
                 id: blockID,

@@ -6,6 +6,8 @@ import SwiftData
 /// deliberately have no representation in this format.
 nonisolated struct LibraryBackup: Codable, Sendable {
     var format = "pagehum-library"
+    /// Version 2 adds EPUB books. Libraries without books still export version 1, so earlier
+    /// releases can read them.
     var version = 1
     var exportedAt: Date
     var articles: [Article]
@@ -23,7 +25,8 @@ nonisolated struct LibraryBackup: Codable, Sendable {
         var playbackTextOffset: Int?
         var status: String
         var isFavorite: Bool
-        var pdfChapters: [PDFChapter]? = nil
+        // These keys predate EPUB support and also hold a book's chapters and progress.
+        var pdfChapters: [ReaderChapter]? = nil
         var listenedPDFRanges: [Range<Int>]? = nil
 
         /// Match across installations without changing the existing SwiftData schema.
@@ -88,11 +91,11 @@ nonisolated struct LibraryBackup: Codable, Sendable {
 
     func validate() throws {
         guard format == "pagehum-library" else { throw BackupError.invalidFile }
-        guard version == 1 else { throw BackupError.unsupportedVersion }
+        guard (1...2).contains(version) else { throw BackupError.unsupportedVersion }
         guard articles.count <= 20_000, listeningHistory.count <= 100_000 else { throw BackupError.tooLarge }
         guard Self.validDate(exportedAt) else { throw BackupError.invalidFile }
         for article in articles {
-            guard ["url", "pdf", "text"].contains(article.sourceType),
+            guard ["url", "pdf", "epub", "text"].contains(article.sourceType),
                   ["queued", "inProgress", "completed"].contains(article.status),
                   article.progressPercent.isFinite, (0...1).contains(article.progressPercent),
                   article.lastSentenceIndex >= 0, article.lastSentenceIndex <= article.fullText.utf16.count,
@@ -102,9 +105,9 @@ nonisolated struct LibraryBackup: Codable, Sendable {
                !(0...article.fullText.utf16.count).contains(offset) { throw BackupError.invalidFile }
             if article.pdfChapters != nil || article.listenedPDFRanges != nil {
                 let length = article.fullText.utf16.count
-                guard article.sourceType == "pdf",
+                guard ["pdf", "epub"].contains(article.sourceType),
                       article.pdfChapters?.allSatisfy({
-                          !$0.title.isEmpty && $0.page >= 0 && $0.page < Int.max && $0.depth >= 0 &&
+                          !$0.title.isEmpty && (0..<Int.max).contains($0.page ?? 0) && $0.depth >= 0 &&
                           !$0.textRange.isEmpty && $0.textRange.lowerBound >= 0 && $0.textRange.upperBound <= length
                       }) ?? true,
                       article.listenedPDFRanges?.allSatisfy({
@@ -156,13 +159,14 @@ enum LibraryBackupStore {
     static func snapshot(in context: ModelContext) throws -> LibraryBackup {
         let articles = try context.fetch(FetchDescriptor<PlaylistItem>(sortBy: [SortDescriptor(\.dateAdded)]))
         let history = try context.fetch(FetchDescriptor<ListeningRecord>(sortBy: [SortDescriptor(\.dateString)]))
-        return LibraryBackup(exportedAt: Date(), articles: articles.map(snapshot), listeningHistory: history.map {
+        let version = articles.contains { $0.sourceType == "epub" } ? 2 : 1
+        return LibraryBackup(version: version, exportedAt: Date(), articles: articles.map(snapshot), listeningHistory: history.map {
             .init(dateString: $0.dateString, date: $0.date, secondsListened: $0.secondsListened)
         })
     }
 
     static func snapshot(_ item: PlaylistItem) -> LibraryBackup.Article {
-        let pdfDocument = item.sourceType == "pdf" ? item.readerDocumentData.flatMap {
+        let document = ["pdf", "epub"].contains(item.sourceType) ? item.readerDocumentData.flatMap {
             try? JSONDecoder().decode(ReaderDocument.self, from: $0)
         } : nil
         let listenedText = item.pdfListeningData.flatMap { try? JSONDecoder().decode(IndexSet.self, from: $0) }
@@ -170,7 +174,7 @@ enum LibraryBackupStore {
                      dateAdded: item.dateAdded, lastPlayed: item.lastPlayed, progressPercent: item.progressPercent,
                      lastSentenceIndex: item.lastSentenceIndex, playbackTextOffset: item.playbackTextOffset,
                      status: item.status, isFavorite: item.isFavorite,
-                     pdfChapters: pdfDocument?.pdfChapters, listenedPDFRanges: listenedText.map { Array($0.rangeView) })
+                     pdfChapters: document?.chapters, listenedPDFRanges: listenedText.map { Array($0.rangeView) })
     }
 
     struct ImportResult {
@@ -200,7 +204,7 @@ enum LibraryBackupStore {
                 let key = article.identity
                 if let item = articles[key] {
                     if article.lastPlayed > item.lastPlayed { apply(article, to: item) }
-                    try mergePDFReading(article, into: item)
+                    try mergeChapterReading(article, into: item)
                     item.dateAdded = min(item.dateAdded, article.dateAdded)
                     item.isFavorite = item.isFavorite || article.isFavorite
                     result.matchedArticles += 1
@@ -208,7 +212,7 @@ enum LibraryBackupStore {
                     let item = PlaylistItem(title: article.title, sourceURL: article.sourceURL,
                                             sourceType: article.sourceType, fullText: article.fullText)
                     apply(article, to: item)
-                    try mergePDFReading(article, into: item)
+                    try mergeChapterReading(article, into: item)
                     item.dateAdded = article.dateAdded
                     item.isFavorite = article.isFavorite
                     context.insert(item)
@@ -246,12 +250,14 @@ enum LibraryBackupStore {
         item.status = article.status
     }
 
-    private static func mergePDFReading(_ article: LibraryBackup.Article, into item: PlaylistItem) throws {
+    private static func mergeChapterReading(_ article: LibraryBackup.Article, into item: PlaylistItem) throws {
         if let chapters = article.pdfChapters, !chapters.isEmpty {
             var document = item.readerDocumentData.flatMap { try? JSONDecoder().decode(ReaderDocument.self, from: $0) }
-                ?? ReaderDocumentBuilder.pdf(title: item.title, text: item.fullText)
-            if document.pdfChapters?.isEmpty != false, document.plainText.utf8.elementsEqual(item.fullText.utf8) {
-                document.pdfChapters = chapters
+                ?? (item.sourceType == "epub"
+                    ? ReaderDocumentBuilder.epub(title: item.title, restoredText: item.fullText)
+                    : ReaderDocumentBuilder.pdf(title: item.title, text: item.fullText))
+            if document.chapters?.isEmpty != false, document.plainText.utf8.elementsEqual(item.fullText.utf8) {
+                document.chapters = chapters
                 item.readerDocumentData = try JSONEncoder().encode(document)
             }
         }

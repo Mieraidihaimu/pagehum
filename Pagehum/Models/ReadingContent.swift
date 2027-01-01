@@ -3,6 +3,7 @@ import Foundation
 enum ContentSource {
     case url(URL)
     case pdf(URL)
+    case epub(URL)
     case text(String)
 
     var webURL: URL? {

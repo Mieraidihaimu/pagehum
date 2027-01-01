@@ -24,7 +24,7 @@ nonisolated enum PDFTextExtractor {
         let text: String
         let data: Data
         let spans: [PDFTextSpan]
-        let chapters: [PDFChapter]
+        let chapters: [ReaderChapter]
     }
 
     private struct Page {
@@ -107,10 +107,10 @@ nonisolated enum PDFTextExtractor {
                           chapters: chapters(in: document, spans: spans, textLength: offset))
     }
 
-    static func chapters(in document: PDFDocument, spans: [PDFTextSpan], textLength: Int) -> [PDFChapter] {
+    static func chapters(in document: PDFDocument, spans: [PDFTextSpan], textLength: Int) -> [ReaderChapter] {
         guard let root = document.outlineRoot, root.numberOfChildren > 0, !spans.isEmpty else { return [] }
         let spansByPage = Dictionary(grouping: spans, by: \.page)
-        var anchors: [(title: String, page: Int, depth: Int, offset: Int)] = []
+        var anchors: [ReaderChapter.Anchor] = []
         var positionsByPage: [Int: [(offset: Int, bounds: CGRect)]] = [:]
 
         func append(_ entry: PDFOutline, depth: Int) -> Bool {
@@ -143,7 +143,7 @@ nonisolated enum PDFTextExtractor {
                 offset = next.textStart
             }
             guard (0..<textLength).contains(offset) else { return false }
-            anchors.append((title, index, depth, offset))
+            anchors.append(.init(title: title, page: index, depth: depth, offset: offset))
             return true
         }
 
@@ -158,17 +158,7 @@ nonisolated enum PDFTextExtractor {
             pending.append((entry, 0, frame.depth + (hasAnchor ? 1 : 0)))
         }
 
-        // A parent's progress includes its subsections, up to the next sibling or ancestor.
-        var endByDepth: [Int: Int] = [:]
-        var chapters: [PDFChapter] = []
-        for anchor in anchors.reversed() {
-            let end = (0...anchor.depth).compactMap { endByDepth[$0] }
-                .filter { $0 > anchor.offset }.min() ?? textLength
-            chapters.append(PDFChapter(title: anchor.title, page: anchor.page, depth: anchor.depth,
-                                       textRange: anchor.offset..<end))
-            endByDepth[anchor.depth] = anchor.offset
-        }
-        return chapters.reversed()
+        return ReaderChapter.chapters(from: anchors, textLength: textLength)
     }
 
     private static func distance(from point: CGPoint, to bounds: CGRect) -> CGFloat {
