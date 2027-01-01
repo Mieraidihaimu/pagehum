@@ -9,6 +9,7 @@ struct ReaderView: View {
     var showsArticleHeading = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
+    @State private var focusFrame: CGRect = .zero
 
     private var effectiveColorScheme: ColorScheme {
         viewModel.currentArticleAppearance.resolvedColorScheme(system: colorScheme)
@@ -72,8 +73,8 @@ struct ReaderView: View {
         .environment(\.colorScheme, effectiveColorScheme)
     }
 
-    @ViewBuilder
     private func readerRow(_ index: Int) -> some View {
+        Group {
         // Code blocks occupy a sentence slot but render as a code card —
         // playback only speaks their announcement. See ArticleSegmenter.
         if let block = viewModel.codeBlock(at: index) {
@@ -111,6 +112,15 @@ struct ReaderView: View {
             .id(index)
             .contentShape(Rectangle())
             .onTapGesture { viewModel.seekToSentence(index) }
+        }
+        }
+        .background {
+            if index == viewModel.currentSentenceIndex && (viewModel.isPlaying || keepsPlace) {
+                GeometryReader { geometry in
+                    Color.clear.preference(key: ReadingFocusFrameKey.self,
+                                           value: geometry.frame(in: .named("readingFocus")))
+                }
+            }
         }
     }
 
@@ -159,6 +169,13 @@ struct ReaderView: View {
                 .frame(maxWidth: .infinity)
             }
             .background(AppTheme.canvas)
+            .coordinateSpace(name: "readingFocus")
+            .overlay {
+                GeometryReader { geometry in
+                    ReadingFocusWindow(sentenceFrame: focusFrame, viewport: geometry.size)
+                }
+            }
+            .onPreferenceChange(ReadingFocusFrameKey.self) { _, frame in focusFrame = frame }
             .onAppear {
                 if viewModel.readerAutoScroll || keepsPlace, viewModel.currentSentenceIndex > 0 {
                     proxy.scrollTo(viewModel.currentSentenceIndex, anchor: .center)
@@ -239,27 +256,30 @@ struct SentenceView: View {
         let target = currentWord.trimmingCharacters(in: .punctuationCharacters).lowercased()
         let activeWordIndex = Self.findActiveWordIndex(words: words, target: target, tokenIndex: currentTokenIndex)
 
-        var attributed = AttributedString()
-        for (wordIdx, word) in words.enumerated() {
-            if wordIdx > 0 {
-                var space = AttributedString(" ")
-                space.foregroundColor = AppTheme.textPrimary
-                space.font = readerFont
-                attributed.append(space)
-            }
-            var part = AttributedString(word)
-            let isActive = wordIdx == activeWordIndex
-            part.foregroundColor = isActive ? AppTheme.readerWordText : AppTheme.textPrimary
-            part.font = isActive ? readerFont.weight(.semibold) : readerFont
-            if isActive {
-                part.backgroundColor = AppTheme.readerWordBg
-            }
-            attributed.append(part)
-        }
-
-        return Text(attributed)
+        return Text(Self.highlightedText(sentence, activeWordIndex: activeWordIndex))
             .font(readerFont)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .foregroundStyle(textColor)
+    }
+
+    static func highlightedText(_ sentence: String, activeWordIndex: Int?) -> AttributedString {
+        var attributed = AttributedString()
+        var cursor = sentence.startIndex
+        var wordIndex = 0
+        while cursor < sentence.endIndex,
+              let range = sentence.range(of: #"\S+"#, options: .regularExpression,
+                                         range: cursor..<sentence.endIndex) {
+            attributed.append(AttributedString(String(sentence[cursor..<range.lowerBound])))
+            var word = AttributedString(String(sentence[range]))
+            if wordIndex == activeWordIndex {
+                word.foregroundColor = AppTheme.readerWordText
+                word.backgroundColor = AppTheme.readerWordBg
+            }
+            attributed.append(word)
+            cursor = range.upperBound
+            wordIndex += 1
+        }
+        attributed.append(AttributedString(String(sentence[cursor...])))
+        return attributed
     }
 
     static func findActiveWordIndex(words: [String], target: String, tokenIndex: Int) -> Int? {

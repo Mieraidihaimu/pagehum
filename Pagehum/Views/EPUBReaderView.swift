@@ -6,6 +6,7 @@ struct EPUBReaderView<Row: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var fontScale: CGFloat = 1
     @State private var pagination: EPUBPagination?
+    @State private var focusFrame: CGRect = .zero
 
     private struct LayoutKey: Equatable {
         let revision: Int
@@ -78,6 +79,13 @@ struct EPUBReaderView<Row: View>: View {
         // Extra line wraps can push the active row below the estimated page height.
         // Keep the target read-only so inspecting overflow never seeks narration.
         .scrollPosition(id: .constant(Optional(viewModel.currentSentenceIndex)), anchor: .top)
+        .coordinateSpace(name: "readingFocus")
+        .overlay {
+            GeometryReader { geometry in
+                ReadingFocusWindow(sentenceFrame: focusFrame, viewport: geometry.size)
+            }
+        }
+        .onPreferenceChange(ReadingFocusFrameKey.self) { _, frame in focusFrame = frame }
         .scrollBounceBehavior(.basedOnSize)
         .contentShape(Rectangle())
         .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { drag in
